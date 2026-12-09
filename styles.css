@@ -150,11 +150,9 @@ section[id]{scroll-margin-top:0}
   border-radius:24px;
   overflow:hidden;
   color:#fff;
-  cursor:pointer;
   background-size:cover;background-position:center;
   transition:transform .35s;
 }
-.card:hover{transform:translateY(-4px)}
 .card::after{
   content:"";position:absolute;inset:0;
   background:linear-gradient(180deg,transparent 55%,rgba(0,0,0,.45));
@@ -173,7 +171,6 @@ section[id]{scroll-margin-top:0}
   display:grid;place-items:center;
   transition:transform .3s;
 }
-.card:hover .card__go{transform:rotate(45deg)}
 
 /* ============ Servicios ============ */
 .services{
@@ -188,14 +185,13 @@ section[id]{scroll-margin-top:0}
   display:grid;grid-template-columns:repeat(4,1fr);
   row-gap:34px;
 }
-.services__grid button{
+.services__grid .svc{
   width:100%;
   display:flex;flex-direction:column;align-items:center;gap:12px;
   color:var(--cream);
   font-size:.62rem;line-height:1.35;text-align:center;
   transition:transform .3s, opacity .3s;
 }
-.services__grid button:hover{transform:translateY(-4px)}
 
 /* ============ Galería ============ */
 .gallery{padding:6.5% 6% 6%}
@@ -567,7 +563,7 @@ fieldset{border:0;min-width:0}
   .card__label{font-size:.85rem}
   .services{border-radius:44px 44px 0 0;padding:12% 6% 12%}
   .services__grid{grid-template-columns:repeat(2,1fr);row-gap:34px;margin-top:10%}
-  .services__grid button{font-size:.74rem}
+  .services__grid .svc{font-size:.74rem}
   .gallery{padding:12% 6%}
   .row,.row--pedicure,.row--gel,.row--salon{grid-template-columns:1fr;gap:22px;margin-bottom:12%}
   .row--gel .row__img{order:-1}

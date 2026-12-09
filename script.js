@@ -869,9 +869,6 @@
       if (agendaModal.classList.contains('is-open')) closeAgenda();
       else if (modal.classList.contains('is-open')) closeModal();
     }
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.card[data-open-modal]')) {
-      e.preventDefault(); openModal(e.target.dataset.service);
-    }
   });
 
   /* ================= Inicio ================= */
