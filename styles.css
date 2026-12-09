@@ -556,20 +556,29 @@ fieldset{border:0;min-width:0}
 
   .hero{aspect-ratio:auto;min-height:620px}
   .hero__eyebrow{font-size:.68rem}
-  .about{padding:14% 6% 10%}
-  .about__text{font-size:.82rem}
-  .cards{grid-template-columns:1fr;gap:16px;margin-top:8%}
-  .card{aspect-ratio:4/3.4}
-  .card__label{font-size:.85rem}
-  .services{border-radius:44px 44px 0 0;padding:12% 6% 12%}
-  .services__grid{grid-template-columns:repeat(2,1fr);row-gap:34px;margin-top:10%}
-  .services__grid .svc{font-size:.74rem}
-  .gallery{padding:12% 6%}
-  .row,.row--pedicure,.row--gel,.row--salon{grid-template-columns:1fr;gap:22px;margin-bottom:12%}
-  .row--gel .row__img{order:-1}
-  .img-gel{aspect-ratio:4/3}
-  .row__text p{font-size:.82rem;max-width:none}
-  .btn{font-size:.76rem}
+  .about{padding:11% 5% 9%}
+  .about__text{font-size:clamp(.72rem,2.3vw,.9rem)}
+  .title{font-size:clamp(1.9rem,8vw,3.2rem)}
+  .cards{grid-template-columns:repeat(3,1fr);gap:2.6%;margin-top:7%}
+  .card{aspect-ratio:105/198;border-radius:clamp(14px,3.6vw,22px)}
+  .card__label{font-size:clamp(.5rem,1.9vw,.78rem);left:9%;bottom:7%}
+  .card__go{width:clamp(20px,5.6vw,32px);height:clamp(20px,5.6vw,32px);right:8%;bottom:5%}
+  .card__go .ico{width:clamp(10px,3vw,16px);height:clamp(10px,3vw,16px)}
+  .services{border-radius:clamp(36px,9vw,60px) clamp(36px,9vw,60px) 0 0;padding:10% 5% 11%}
+  .services__grid{grid-template-columns:repeat(4,1fr);row-gap:clamp(20px,6vw,36px);margin-top:9%}
+  .services__grid .svc{font-size:clamp(.5rem,1.7vw,.74rem);gap:clamp(8px,2.2vw,12px)}
+  .ico-lg{width:clamp(24px,7vw,40px);height:clamp(24px,7vw,40px)}
+  .gallery{padding:9% 5% 10%}
+  .row{gap:5%;margin-bottom:8%}
+  .row--pedicure,.row--salon{grid-template-columns:46% 1fr}
+  .row--gel{grid-template-columns:1fr 25%}
+  .row__img{border-radius:clamp(14px,3.6vw,22px)}
+  .img-pedicure,.img-salon{aspect-ratio:160/183}
+  .img-gel{aspect-ratio:75/185}
+  .row__text .title{font-size:clamp(1.3rem,5.4vw,2.4rem)}
+  .row__text p{font-size:clamp(.54rem,2vw,.82rem);line-height:1.55;max-width:none;margin:.8em 0 1.1em}
+  .btn{font-size:clamp(.56rem,1.9vw,.76rem)}
+  .row__text .btn{padding:clamp(8px,2vw,12px) clamp(14px,3.6vw,22px);gap:clamp(8px,2.4vw,14px)}
   .cta{min-height:480px;padding-bottom:6%}
   .cta__center{padding-top:20%}
   .cta__sub{font-size:.86rem}
@@ -594,3 +603,86 @@ fieldset{border:0;min-width:0}
 .appt__ask p{margin:0;font-size:.78rem;font-weight:700;color:#8a3a2c;text-align:center}
 .act:disabled{opacity:.6;cursor:wait}
 .appt__ask[hidden],.appt__cancel [hidden]{display:none}
+
+/* ============ Formulario compacto con menús desplegables ============ */
+.modal__dialog{width:min(100%,440px);padding:30px 24px 24px}
+.modal__title{font-size:1.9rem}
+.modal__intro{margin:8px 0 16px}
+.field{margin-bottom:14px}
+.field>span,.field>legend,.field>.label{margin-bottom:6px}
+.dd__btn{
+  width:100%;height:46px;padding:0 14px 0 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  background:#fff;border:1.5px solid #d9d7c7;border-radius:12px;
+  font:500 .78rem var(--sans);color:var(--ink);text-align:left;cursor:pointer;
+  transition:border-color .2s,box-shadow .2s;
+}
+.dd__btn:hover{border-color:var(--green)}
+.dd.is-open .dd__btn,.dd__btn:focus-visible{border-color:var(--green);box-shadow:0 0 0 3px rgba(58,95,46,.15);outline:none}
+.dd__val{flex:1;min-width:0;display:flex;align-items:center;gap:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dd__val.is-empty{color:#8b8c7e}
+.dd__ico{flex:none;width:14px;height:20px;fill:rgba(58,95,46,.18);stroke:var(--green);stroke-width:1.5;stroke-linejoin:round}
+.dd__chev{flex:none;width:18px;height:18px;fill:none;stroke:var(--green);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.dd.is-open .dd__chev{transform:rotate(180deg)}
+.dd__panel{
+  margin-top:8px;padding:6px;background:#fff;
+  border:1.5px solid #d9d7c7;border-radius:14px;
+  max-height:min(320px,48vh);overflow-y:auto;overscroll-behavior:contain;
+  box-shadow:0 10px 26px rgba(30,45,24,.12);
+  animation:ddIn .18s ease-out;
+}
+.dd__panel[hidden]{display:none}
+@keyframes ddIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.field.is-invalid .dd__btn{border-color:#b5483a}
+.field.is-invalid .cal,.field.is-invalid .slots,.field.is-invalid .chips,.field.is-invalid .shapes{outline:0}
+.cal__picked{display:none}
+
+/* Opciones en lista (servicios, tallas, horarios) */
+.dd__panel .chips{display:grid;gap:2px}
+.dd__panel .chip span{
+  width:100%;justify-content:flex-start;gap:10px;
+  min-height:42px;padding:0 12px;border:0;border-radius:10px;background:transparent;
+  font-size:.76rem;font-weight:500;color:var(--ink);
+}
+.dd__panel .chip:hover span{background:rgba(58,95,46,.07)}
+.dd__panel .chip input:checked+span{background:rgba(58,95,46,.12);color:var(--green-dark);font-weight:700}
+.dd__panel .chip input:checked+span::before{content:none}
+.dd__panel .chip input:checked+span::after{content:"\2713";margin-left:auto;font-size:.85rem;color:var(--green)}
+.dd__panel .hint{margin:6px 12px 8px}
+
+.dd__panel .slots{gap:10px}
+.dd__panel .slot-grid{grid-template-columns:repeat(2,1fr);gap:2px 6px}
+.dd__panel .slot-group h4{padding:4px 12px 0;margin-bottom:4px}
+.dd__panel .slots .chip span{min-height:40px;padding:0 12px;border-radius:10px;justify-content:flex-start}
+.dd__panel .chip--special span{border:1.5px solid var(--gold);background:linear-gradient(135deg,#fff8e4,#fdecc0);color:#6a4a10}
+.dd__panel .chip--special input:checked+span{background:var(--green);color:var(--cream);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.dd__panel .chip--special input:checked+span::after{color:var(--cream)}
+.dd__panel .slots__lock{margin:4px}
+
+/* Formas con ícono (lista) */
+.dd__panel .shapes{grid-template-columns:1fr;gap:2px}
+.dd__panel .shape span{
+  flex-direction:row;justify-content:flex-start;gap:14px;
+  padding:6px 12px;min-height:48px;border:0;border-radius:10px;background:transparent;
+  font-size:.76rem;font-weight:500;color:var(--ink);
+}
+.dd__panel .shape svg{width:16px;height:24px;flex:none}
+.dd__panel .shape:hover span{background:rgba(58,95,46,.07)}
+.dd__panel .shape input:checked+span{background:rgba(58,95,46,.12);color:var(--green-dark);font-weight:700}
+.dd__panel .shape input:checked+span svg{fill:rgba(58,95,46,.25)}
+.dd__panel .shape input:checked+span::after{content:"\2713";margin-left:auto;font-size:.85rem;color:var(--green)}
+
+/* Calendario dentro del menú */
+.dd__panel .cal{border:0;padding:6px}
+
+/* Aviso y estado más compactos */
+.slot-status{margin-top:8px;font-size:.68rem}
+.note{margin-top:8px;padding:8px 11px;font-size:.64rem;line-height:1.45}
+.note__ico{width:15px;height:15px}
+.drop{padding:14px 14px}
+.thumbs{margin-top:10px}
+.field:last-of-type{margin-bottom:12px}
+@media (max-width:480px){
+  .modal{padding:14px}
+  .modal__dialog{padding:26px 18px 20px}
+}

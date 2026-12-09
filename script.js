@@ -225,6 +225,7 @@
     selectedDate = date;
     calPicked.textContent = 'Día elegido: ' + cap(dayFmt.format(date));
     clearError('dia');
+    closeDD(ddOf('dia'));
     renderCalendar();
     renderSlots();
     updateStatus();
@@ -283,7 +284,58 @@
     });
   }
 
+  /* ================= Menús desplegables ================= */
+  const ddEls = [...form.querySelectorAll('.dd')];
+  const ddOf = key => form.querySelector(`.dd[data-field="${key}"]`);
+  function closeDD(dd) {
+    dd.classList.remove('is-open');
+    dd.querySelector('.dd__btn').setAttribute('aria-expanded', 'false');
+    dd.querySelector('.dd__panel').hidden = true;
+  }
+  const closeAllDD = () => ddEls.forEach(closeDD);
+  function openDD(dd) {
+    ddEls.forEach(x => { if (x !== dd) closeDD(x); });
+    dd.classList.add('is-open');
+    dd.querySelector('.dd__btn').setAttribute('aria-expanded', 'true');
+    dd.querySelector('.dd__panel').hidden = false;
+    setTimeout(() => dd.querySelector('.dd__panel').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 30);
+  }
+  ddEls.forEach(dd => dd.querySelector('.dd__btn').addEventListener('click', () => {
+    if (dd.classList.contains('is-open')) closeDD(dd); else openDD(dd);
+  }));
+  // Tocar fuera de un menú abierto lo cierra (se usa 'click' para no mover el diseño antes de tiempo)
+  document.addEventListener('click', e => {
+    const path = e.composedPath();
+    ddEls.forEach(dd => { if (dd.classList.contains('is-open') && !path.includes(dd)) closeDD(dd); });
+  });
+  function setVal(key, text, ph, node) {
+    const v = ddOf(key).querySelector('.dd__val');
+    v.textContent = '';
+    if (node) v.append(node);
+    v.append(document.createTextNode(text || ph || v.dataset.ph));
+    v.classList.toggle('is-empty', !text);
+  }
+  function updateSummaries() {
+    setVal('servicios', selectedServices().join(', '));
+    setVal('dia', selectedDate ? cap(dayFmt.format(selectedDate)) : '');
+    setVal('horarios', [...selectedSlots].sort((a, b) => a - b).map(fmtTime).join(', '), selectedDate ? 'Elige tu horario' : 'Elige primero el día');
+    const fr = form.querySelector('input[name="forma"]:checked');
+    let ico = null;
+    if (fr) { ico = fr.nextElementSibling.querySelector('svg').cloneNode(true); ico.setAttribute('class', 'dd__ico'); }
+    setVal('forma', fr ? fr.value : '', '', ico);
+    const tl = form.querySelector('input[name="talla"]:checked');
+    setVal('talla', tl ? tl.nextElementSibling.textContent : '');
+  }
+  // forma y talla: al elegir una opción se cierra el menú
+  form.addEventListener('change', e => {
+    if (e.target.name === 'forma' || e.target.name === 'talla') {
+      updateSummaries();
+      closeDD(e.target.closest('.dd'));
+    }
+  });
+
   function updateStatus() {
+    updateSummaries();
     const sv = selectedServices().length;
     const sl = selectedSlots.size;
     statusEl.className = 'slot-status';
@@ -392,6 +444,7 @@
 
   /* ================= Modal de reserva ================= */
   function resetView() {
+    closeAllDD();
     formView.hidden = false;
     doneView.hidden = true;
     submitBtn.disabled = false;
@@ -433,6 +486,7 @@
     refs.splice(0).forEach(r => URL.revokeObjectURL(r.url));
     refNote.textContent = '';
     calPicked.textContent = '';
+    closeAllDD();
     view = new Date(todayD().getFullYear(), todayD().getMonth(), 1);
     renderThumbs();
     renderCalendar();
@@ -974,6 +1028,8 @@
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      const openDd = ddEls.find(d => d.classList.contains('is-open'));
+      if (openDd && modal.classList.contains('is-open')) { closeDD(openDd); return; }
       if (agendaModal.classList.contains('is-open')) closeAgenda();
       else if (modal.classList.contains('is-open')) closeModal();
     }

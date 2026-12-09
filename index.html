@@ -45,6 +45,7 @@
     <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
     <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
     <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="n-almond" viewBox="0 0 24 32"><path d="M6 30V17C6 9 9 3 12 3s6 6 6 14v13z"/></symbol>
     <symbol id="n-coffin" viewBox="0 0 24 32"><path d="M6 30V17L9 3h6l3 14v13z"/></symbol>
     <symbol id="n-square" viewBox="0 0 24 32"><path d="M6 30V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v24z"/></symbol>
@@ -214,43 +215,52 @@
         </div>
 
         <!-- 2. Servicios (varios) -->
-        <fieldset class="field" data-field="servicios">
+        <fieldset class="field dd" data-field="servicios">
           <legend>Servicios <em>puedes elegir más de uno</em></legend>
-          <div class="chips" id="serviceChips">
-          <label class="chip"><input type="checkbox" value="Builder Gel"><span>Builder Gel</span></label>
-          <label class="chip"><input type="checkbox" value="Soft Gel"><span>Soft Gel</span></label>
-          <label class="chip"><input type="checkbox" value="Rubber"><span>Rubber</span></label>
-          <label class="chip"><input type="checkbox" value="Polygel"><span>Polygel</span></label>
-          <label class="chip"><input type="checkbox" value="Gel de construcción"><span>Gel de construcción</span></label>
-          <label class="chip"><input type="checkbox" value="Esmaltado semipermanente"><span>Esmaltado semipermanente</span></label>
-          <label class="chip"><input type="checkbox" value="Pedicure"><span>Pedicure</span></label>
-          <label class="chip"><input type="checkbox" value="Acrílico"><span>Acrílico</span></label>
+          <button type="button" class="dd__btn" aria-expanded="false" aria-controls="ddServicios"><span class="dd__val" data-ph="Elige uno o más servicios"></span><svg class="dd__chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev-d"/></svg></button>
+          <div class="dd__panel" id="ddServicios" hidden>
+            <div class="chips" id="serviceChips">
+              <label class="chip"><input type="checkbox" value="Builder Gel"><span>Builder Gel</span></label>
+              <label class="chip"><input type="checkbox" value="Soft Gel"><span>Soft Gel</span></label>
+              <label class="chip"><input type="checkbox" value="Rubber"><span>Rubber</span></label>
+              <label class="chip"><input type="checkbox" value="Polygel"><span>Polygel</span></label>
+              <label class="chip"><input type="checkbox" value="Gel de construcción"><span>Gel de construcción</span></label>
+              <label class="chip"><input type="checkbox" value="Esmaltado semipermanente"><span>Esmaltado semipermanente</span></label>
+              <label class="chip"><input type="checkbox" value="Pedicure"><span>Pedicure</span></label>
+              <label class="chip"><input type="checkbox" value="Acrílico"><span>Acrílico</span></label>
+            </div>
           </div>
         </fieldset>
 
         <!-- 3. Calendario -->
-        <div class="field" data-field="dia">
+        <div class="field dd" data-field="dia">
           <span class="label">Día de tu cita</span>
-          <div class="cal" id="calendar">
-            <div class="cal__head">
-              <button type="button" class="cal__nav" id="calPrev" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><use href="#i-chev-l"/></svg></button>
-              <strong id="calTitle"></strong>
-              <button type="button" class="cal__nav" id="calNext" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><use href="#i-chev-r"/></svg></button>
+          <button type="button" class="dd__btn" aria-expanded="false" aria-controls="ddDia"><span class="dd__val" data-ph="Elige el día"></span><svg class="dd__chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev-d"/></svg></button>
+          <div class="dd__panel" id="ddDia" hidden>
+            <div class="cal" id="calendar">
+              <div class="cal__head">
+                <button type="button" class="cal__nav" id="calPrev" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><use href="#i-chev-l"/></svg></button>
+                <strong id="calTitle"></strong>
+                <button type="button" class="cal__nav" id="calNext" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><use href="#i-chev-r"/></svg></button>
+              </div>
+              <div class="cal__week" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+              <div class="cal__grid" id="calGrid"></div>
             </div>
-            <div class="cal__week" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
-            <div class="cal__grid" id="calGrid"></div>
           </div>
           <p class="cal__picked" id="calPicked" aria-live="polite"></p>
         </div>
 
         <!-- 4. Horarios (varios) -->
-        <fieldset class="field" data-field="horarios">
-          <legend>Horarios <em>uno por servicio · puedes elegir varios</em></legend>
-          <div class="slots is-locked" id="slots"></div>
+        <fieldset class="field dd" data-field="horarios">
+          <legend>Horario <em>uno por servicio · puedes elegir varios</em></legend>
+          <button type="button" class="dd__btn" aria-expanded="false" aria-controls="ddHorarios"><span class="dd__val" data-ph="Elige tu horario"></span><svg class="dd__chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev-d"/></svg></button>
+          <div class="dd__panel" id="ddHorarios" hidden>
+            <div class="slots is-locked" id="slots"></div>
+          </div>
           <p class="slot-status" id="slotStatus" aria-live="polite"></p>
           <div class="note">
             <svg class="note__ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
-            <p><strong>Recomendación:</strong> los horarios son por servicio. Si deseas manicure y pedicure, elige dos horarios diferentes: cada servicio tiene su propio turno.</p>
+            <p><strong>Recomendación:</strong> los horarios son por servicio. Si deseas manicure y pedicure, elige dos horarios diferentes.</p>
           </div>
         </fieldset>
 
@@ -268,30 +278,36 @@
         </div>
 
         <!-- 6. Forma -->
-        <fieldset class="field" data-field="forma">
+        <fieldset class="field dd" data-field="forma">
           <legend>Forma de uñas <em data-design-hint></em></legend>
-          <div class="shapes">
-          <label class="shape"><input type="radio" name="forma" value="Almendras"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-almond"/></svg>Almendras</span></label>
-          <label class="shape"><input type="radio" name="forma" value="Coffin"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-coffin"/></svg>Coffin</span></label>
-          <label class="shape"><input type="radio" name="forma" value="Cuadradas"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-square"/></svg>Cuadradas</span></label>
-          <label class="shape"><input type="radio" name="forma" value="Stiletto"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-stiletto"/></svg>Stiletto</span></label>
-          <label class="shape"><input type="radio" name="forma" value="Redondas"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-round"/></svg>Redondas</span></label>
+          <button type="button" class="dd__btn" aria-expanded="false" aria-controls="ddForma"><span class="dd__val" data-ph="Elige la forma"></span><svg class="dd__chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev-d"/></svg></button>
+          <div class="dd__panel" id="ddForma" hidden>
+            <div class="shapes">
+              <label class="shape"><input type="radio" name="forma" value="Almendras"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-almond"/></svg>Almendras</span></label>
+              <label class="shape"><input type="radio" name="forma" value="Coffin"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-coffin"/></svg>Coffin</span></label>
+              <label class="shape"><input type="radio" name="forma" value="Cuadradas"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-square"/></svg>Cuadradas</span></label>
+              <label class="shape"><input type="radio" name="forma" value="Stiletto"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-stiletto"/></svg>Stiletto</span></label>
+              <label class="shape"><input type="radio" name="forma" value="Redondas"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-round"/></svg>Redondas</span></label>
+            </div>
           </div>
         </fieldset>
 
         <!-- 7. Talla -->
-        <fieldset class="field" data-field="talla">
+        <fieldset class="field dd" data-field="talla">
           <legend>Talla de uña <em data-design-hint></em></legend>
-          <div class="chips">
-          <label class="chip"><input type="radio" name="talla" value="1-S"><span>1-S</span></label>
-          <label class="chip"><input type="radio" name="talla" value="2-M"><span>2-M</span></label>
-          <label class="chip"><input type="radio" name="talla" value="3-L"><span>3-L</span></label>
-          <label class="chip"><input type="radio" name="talla" value="4-XL"><span>4-XL</span></label>
-          <label class="chip"><input type="radio" name="talla" value="5-XXL"><span>5-XXL</span></label>
-          <label class="chip"><input type="radio" name="talla" value="Más de 5"><span>Más (6+)</span></label>
-          <label class="chip"><input type="radio" name="talla" value="No sé mi talla"><span>No sé mi talla</span></label>
+          <button type="button" class="dd__btn" aria-expanded="false" aria-controls="ddTalla"><span class="dd__val" data-ph="Elige tu talla"></span><svg class="dd__chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chev-d"/></svg></button>
+          <div class="dd__panel" id="ddTalla" hidden>
+            <div class="chips">
+              <label class="chip"><input type="radio" name="talla" value="1-S"><span>1-S</span></label>
+              <label class="chip"><input type="radio" name="talla" value="2-M"><span>2-M</span></label>
+              <label class="chip"><input type="radio" name="talla" value="3-L"><span>3-L</span></label>
+              <label class="chip"><input type="radio" name="talla" value="4-XL"><span>4-XL</span></label>
+              <label class="chip"><input type="radio" name="talla" value="5-XXL"><span>5-XXL</span></label>
+              <label class="chip"><input type="radio" name="talla" value="Más de 5"><span>Más (6+)</span></label>
+              <label class="chip"><input type="radio" name="talla" value="No sé mi talla"><span>No sé mi talla</span></label>
+            </div>
+            <p class="hint">1 es la talla más pequeña. Si no estás segura, elige "No sé mi talla" y te ayudamos en el salón.</p>
           </div>
-          <p class="hint">1 es la talla más pequeña. Si no estás segura, elige "No sé mi talla" y te ayudamos en el salón.</p>
         </fieldset>
 
         <!-- 8. Teléfono + WhatsApp -->
