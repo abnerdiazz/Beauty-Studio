@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Beauty Studio · Nail Art & Beauty Experience</title>
+  <meta name="description" content="Beauty Studio: un espacio dedicado al cuidado y la belleza de tus manos y pies. Builder gel, soft gel, rubber, polygel, pedicure y más.">
+  <meta name="theme-color" content="#3a5f2e">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Iconos reutilizables -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
+    <symbol id="i-gem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+    <symbol id="i-shapes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="m14.622 17.897-10.68-2.913"/><path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z"/><path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15"/></symbol>
+    <symbol id="i-feet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/></symbol>
+    <symbol id="i-diamond" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41l-7.59-7.59a2.41 2.41 0 0 0-3.41 0Z"/></symbol>
+    <symbol id="i-insta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16M20 4 4 20"/></symbol>
+    <symbol id="i-infinity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.6h.01"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></symbol>
+    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="n-almond" viewBox="0 0 24 32"><path d="M6 30V17C6 9 9 3 12 3s6 6 6 14v13z"/></symbol>
+    <symbol id="n-coffin" viewBox="0 0 24 32"><path d="M6 30V17L9 3h6l3 14v13z"/></symbol>
+    <symbol id="n-square" viewBox="0 0 24 32"><path d="M6 30V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v24z"/></symbol>
+    <symbol id="n-stiletto" viewBox="0 0 24 32"><path d="M6 30V18C6 12 10 7 12 1c2 6 6 11 6 17v12z"/></symbol>
+    <symbol id="n-round" viewBox="0 0 24 32"><path d="M6 30V12a6 6 0 0 1 12 0v18z"/></symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.3L3 20.5l1.7-5.4A8.5 8.5 0 1 1 21 11.5Z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21.5 3 2.5 10.5l7.2 3 3 7.2L21.5 3Z"/><path d="M9.7 13.5 21.5 3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  </defs>
+</svg>
+
+<div class="page">
+
+  <!-- NAVBAR -->
+  <header class="nav" id="nav">
+    <a class="nav__brand" href="#inicio" aria-label="Beauty Studio, ir al inicio">Beauty Studio</a>
+    <button class="nav__toggle" id="navToggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="navLinks">
+      <span></span><span></span>
+    </button>
+    <ul class="nav__links" id="navLinks">
+      <li><a href="#inicio" data-link>Inicio</a></li>
+      <li><a href="#nosotros" data-link>Nosotras</a></li>
+      <li><a href="#servicios" data-link>Servicios</a></li>
+      <li><a href="#galeria" data-link>Galería</a></li>
+      <li><a href="#reservar" data-open-modal>Reservar</a></li>
+      <li><a href="#agenda" data-open-agenda>Citas<span class="nav__badge" id="navBadge" hidden></span></a></li>
+    </ul>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero" id="inicio">
+    <div class="hero__content">
+      <p class="hero__eyebrow">BEAUTY · NAILS · CARE</p>
+      <h1 class="hero__title">BEAUTY STUDIO</h1>
+      <p class="hero__sub">NAIL ART &amp; BEAUTY EXPERIENCE</p>
+      <p class="hero__tag">Belleza en cada detalle, arte en cada uña</p>
+      <button class="btn btn--cream" data-open-modal>
+        Reservar cita <svg class="ico"><use href="#i-arrow"/></svg>
+      </button>
+    </div>
+    <p class="hero__foot">TUS UÑAS, TU ESTILO.</p>
+  </section>
+
+  <!-- NOSOTROS -->
+  <section class="about" id="nosotros">
+    <h2 class="title title--center">NOSOTROS</h2>
+    <p class="about__text">Un espacio dedicado al cuidado y la belleza de tus manos y pies. Creamos diseños únicos, cuidando cada detalle para que disfrutes una experiencia especial.</p>
+    <div class="cards">
+      <article class="card card--1" data-open-modal tabindex="0" role="button" aria-label="Diseños a tu medida, reservar">
+        <p class="card__label">Diseños<br>a tu medida</p>
+        <span class="card__go"><svg class="ico"><use href="#i-arrow"/></svg></span>
+      </article>
+      <article class="card card--2" data-open-modal tabindex="0" role="button" aria-label="Gel que dura semanas, reservar">
+        <p class="card__label">Gel que<br>dura semanas</p>
+        <span class="card__go"><svg class="ico"><use href="#i-arrow"/></svg></span>
+      </article>
+      <article class="card card--3" data-open-modal tabindex="0" role="button" aria-label="Arte en cada uña, reservar">
+        <p class="card__label">Arte<br>en cada uña</p>
+        <span class="card__go"><svg class="ico"><use href="#i-arrow"/></svg></span>
+      </article>
+    </div>
+  </section>
+
+  <!-- SERVICIOS -->
+  <section class="services" id="servicios">
+    <h2 class="title title--center title--light">NUESTROS<br>SERVICIOS</h2>
+    <ul class="services__grid">
+      <li><button data-open-modal data-service="Builder Gel"><svg class="ico-lg"><use href="#i-gem"/></svg><span>Builder<br>Gel</span></button></li>
+      <li><button data-open-modal data-service="Soft Gel"><svg class="ico-lg"><use href="#i-sparkles"/></svg><span>Soft<br>Gel</span></button></li>
+      <li><button data-open-modal data-service="Rubber"><svg class="ico-lg"><use href="#i-hand"/></svg><span>Rubber</span></button></li>
+      <li><button data-open-modal data-service="Polygel"><svg class="ico-lg"><use href="#i-layers"/></svg><span>Polygel</span></button></li>
+      <li><button data-open-modal data-service="Gel de construcción"><svg class="ico-lg"><use href="#i-shapes"/></svg><span>Gel de<br>construcción</span></button></li>
+      <li><button data-open-modal data-service="Esmaltado semipermanente"><svg class="ico-lg"><use href="#i-brush"/></svg><span>Esmaltado<br>semipermanente</span></button></li>
+      <li><button data-open-modal data-service="Pedicure"><svg class="ico-lg"><use href="#i-feet"/></svg><span>Pedicure</span></button></li>
+      <li><button data-open-modal data-service="Acrílico"><svg class="ico-lg"><use href="#i-diamond"/></svg><span>Acrílico</span></button></li>
+    </ul>
+  </section>
+
+  <!-- GALERÍA / DETALLE -->
+  <section class="gallery" id="galeria">
+    <article class="row row--pedicure">
+      <div class="row__img img-pedicure" role="img" aria-label="Pedicure con exfoliación"></div>
+      <div class="row__text">
+        <h2 class="title">PEDICURE</h2>
+        <p>Relajación para tus pies: exfoliación, hidratación y esmaltado a tu gusto. Un momento para ti que se nota en cada paso.</p>
+        <button class="btn btn--green" data-open-modal data-service="Pedicure">Reservar <svg class="ico"><use href="#i-arrow"/></svg></button>
+      </div>
+    </article>
+
+    <article class="row row--gel">
+      <div class="row__text">
+        <h2 class="title">GEL Y<br>CONSTRUCCIÓN</h2>
+        <p>Builder, soft gel, rubber y polygel para uñas más fuertes, naturales y con forma perfecta. Elegimos la técnica según tu uña y tu estilo.</p>
+        <button class="btn btn--green" data-open-modal data-service="Gel de construcción">Reservar <svg class="ico"><use href="#i-arrow"/></svg></button>
+      </div>
+      <div class="row__img img-gel" role="img" aria-label="Uñas en gel verde"></div>
+    </article>
+
+    <article class="row row--salon">
+      <div class="row__img img-salon" role="img" aria-label="Interior del salón"></div>
+      <div class="row__text">
+        <h2 class="title">NUESTRO<br>SALÓN</h2>
+        <p>Un lugar luminoso y sereno, pensado para que llegues sin prisa y te vayas con las uñas que querías. Te esperamos.</p>
+        <button class="btn btn--green" data-open-modal>Reservar <svg class="ico"><use href="#i-arrow"/></svg></button>
+      </div>
+    </article>
+  </section>
+
+  <!-- CTA / CITAS -->
+  <section class="cta" id="contacto">
+    <div class="cta__center">
+      <h2 class="cta__title">TUS UÑAS,<br>NUESTRA PASIÓN</h2>
+      <p class="cta__sub">Tu próximo diseño comienza aquí.</p>
+      <button class="btn btn--cream" data-open-modal>Reservar ahora <svg class="ico"><use href="#i-arrow"/></svg></button>
+    </div>
+    <footer class="cta__foot">
+      <div class="cta__contact">
+        <a href="https://wa.me/ar/2PIHMWHLKURW0" target="_blank" rel="noopener" class="cta__phone">+51 939679301</a>
+        <div class="cta__social">
+          <a href="#" aria-label="Instagram"><svg><use href="#i-insta"/></svg></a>
+          <a href="#" aria-label="X"><svg><use href="#i-x"/></svg></a>
+          <a href="#" aria-label="Meta"><svg><use href="#i-infinity"/></svg></a>
+        </div>
+      </div>
+      <p class="cta__brand">NAIL STUDIO</p>
+    </footer>
+  </section>
+
+</div>
+
+<!-- MODAL DE RESERVA -->
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="modal__backdrop" data-close-modal></div>
+  <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal__close" data-close-modal aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>
+    </button>
+
+    <div id="formView">
+      <h3 class="modal__title" id="modalTitle">Reserva tu cita</h3>
+      <p class="modal__intro">Déjanos tus datos y el servicio que deseas.</p>
+
+      <form id="bookingForm" name="reserva" method="POST" action="/" enctype="multipart/form-data" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+        <input type="hidden" name="form-name" value="reserva">
+        <p class="hp"><label>No llenar: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+
+        <!-- Campos que llena el script (Netlify los registra aquí) -->
+        <input type="hidden" name="servicios_texto">
+        <input type="hidden" name="dia">
+        <input type="hidden" name="horarios_texto">
+        <input type="hidden" name="dia_iso">
+        <input type="hidden" name="horarios_min">
+        <input type="hidden" name="telefono_completo">
+        <input type="hidden" name="whatsapp_confirmacion">
+        <input type="file" name="referencia_1" hidden>
+        <input type="file" name="referencia_2" hidden>
+        <input type="file" name="referencia_3" hidden>
+
+        <!-- 1. Nombre -->
+        <div class="field" data-field="nombre">
+          <label class="label" for="fNombre">Nombre</label>
+          <input class="input" type="text" name="nombre" id="fNombre" placeholder="Escribe tu nombre" autocomplete="name">
+        </div>
+
+        <!-- 2. Servicios (varios) -->
+        <fieldset class="field" data-field="servicios">
+          <legend>Servicios <em>puedes elegir más de uno</em></legend>
+          <div class="chips" id="serviceChips">
+          <label class="chip"><input type="checkbox" value="Builder Gel"><span>Builder Gel</span></label>
+          <label class="chip"><input type="checkbox" value="Soft Gel"><span>Soft Gel</span></label>
+          <label class="chip"><input type="checkbox" value="Rubber"><span>Rubber</span></label>
+          <label class="chip"><input type="checkbox" value="Polygel"><span>Polygel</span></label>
+          <label class="chip"><input type="checkbox" value="Gel de construcción"><span>Gel de construcción</span></label>
+          <label class="chip"><input type="checkbox" value="Esmaltado semipermanente"><span>Esmaltado semipermanente</span></label>
+          <label class="chip"><input type="checkbox" value="Pedicure"><span>Pedicure</span></label>
+          <label class="chip"><input type="checkbox" value="Acrílico"><span>Acrílico</span></label>
+          </div>
+        </fieldset>
+
+        <!-- 3. Calendario -->
+        <div class="field" data-field="dia">
+          <span class="label">Día de tu cita</span>
+          <div class="cal" id="calendar">
+            <div class="cal__head">
+              <button type="button" class="cal__nav" id="calPrev" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><use href="#i-chev-l"/></svg></button>
+              <strong id="calTitle"></strong>
+              <button type="button" class="cal__nav" id="calNext" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><use href="#i-chev-r"/></svg></button>
+            </div>
+            <div class="cal__week" aria-hidden="true"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+            <div class="cal__grid" id="calGrid"></div>
+          </div>
+          <p class="cal__picked" id="calPicked" aria-live="polite"></p>
+        </div>
+
+        <!-- 4. Horarios (varios) -->
+        <fieldset class="field" data-field="horarios">
+          <legend>Horarios <em>uno por servicio · puedes elegir varios</em></legend>
+          <div class="slots is-locked" id="slots"></div>
+          <p class="slot-status" id="slotStatus" aria-live="polite"></p>
+          <div class="note">
+            <svg class="note__ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>
+            <p><strong>Recomendación:</strong> los horarios son por servicio. Si deseas manicure y pedicure, elige dos horarios diferentes: cada servicio tiene su propio turno.</p>
+          </div>
+        </fieldset>
+
+        <!-- 5. Imagen de referencia -->
+        <div class="field" data-field="referencia">
+          <span class="label">Imagen de referencia <em>opcional · hasta 3 fotos</em></span>
+          <label class="drop" id="drop">
+            <input type="file" id="refInput" class="vh" accept="image/*" multiple>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg>
+            <strong>Sube tu foto de inspiración</strong>
+            <small>Arrastra aquí o toca para elegir · JPG o PNG</small>
+          </label>
+          <ul class="thumbs" id="thumbs"></ul>
+          <p class="ref__note" id="refNote" aria-live="polite"></p>
+        </div>
+
+        <!-- 6. Forma -->
+        <fieldset class="field" data-field="forma">
+          <legend>Forma de uñas <em data-design-hint></em></legend>
+          <div class="shapes">
+          <label class="shape"><input type="radio" name="forma" value="Almendras"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-almond"/></svg>Almendras</span></label>
+          <label class="shape"><input type="radio" name="forma" value="Coffin"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-coffin"/></svg>Coffin</span></label>
+          <label class="shape"><input type="radio" name="forma" value="Cuadradas"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-square"/></svg>Cuadradas</span></label>
+          <label class="shape"><input type="radio" name="forma" value="Stiletto"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-stiletto"/></svg>Stiletto</span></label>
+          <label class="shape"><input type="radio" name="forma" value="Redondas"><span><svg viewBox="0 0 24 32" aria-hidden="true"><use href="#n-round"/></svg>Redondas</span></label>
+          </div>
+        </fieldset>
+
+        <!-- 7. Talla -->
+        <fieldset class="field" data-field="talla">
+          <legend>Talla de uña <em data-design-hint></em></legend>
+          <div class="chips">
+          <label class="chip"><input type="radio" name="talla" value="1-S"><span>1-S</span></label>
+          <label class="chip"><input type="radio" name="talla" value="2-M"><span>2-M</span></label>
+          <label class="chip"><input type="radio" name="talla" value="3-L"><span>3-L</span></label>
+          <label class="chip"><input type="radio" name="talla" value="4-XL"><span>4-XL</span></label>
+          <label class="chip"><input type="radio" name="talla" value="5-XXL"><span>5-XXL</span></label>
+          <label class="chip"><input type="radio" name="talla" value="Más de 5"><span>Más (6+)</span></label>
+          <label class="chip"><input type="radio" name="talla" value="No sé mi talla"><span>No sé mi talla</span></label>
+          </div>
+          <p class="hint">1 es la talla más pequeña. Si no estás segura, elige "No sé mi talla" y te ayudamos en el salón.</p>
+        </fieldset>
+
+        <!-- 8. Teléfono + WhatsApp -->
+        <div class="field" data-field="telefono">
+          <label class="label" for="fTelefono">Tu número de WhatsApp</label>
+          <div class="phone">
+            <span class="phone__prefix">+51</span>
+            <input class="input" type="tel" id="fTelefono" inputmode="numeric" autocomplete="tel-national" placeholder="9XX XXX XXX" maxlength="11">
+          </div>
+          <p class="hint">Aquí te enviaremos el aviso de tu cita agendada.</p>
+        </div>
+        <div class="field" data-field="consent">
+          <label class="check"><input type="checkbox" id="fConsent"><span>Acepto recibir la confirmación y el recordatorio de mi cita por WhatsApp.</span></label>
+        </div>
+
+        <button type="submit" class="submit" id="submitBtn">
+          <span class="submit__text">Enviar solicitud</span>
+          <span class="submit__dot"><svg class="ico"><use href="#i-arrow"/></svg></span>
+        </button>
+      </form>
+    </div>
+
+    <div id="doneView" hidden>
+      <h3 class="modal__title" id="doneTitle">¡Solicitud enviada!</h3>
+      <p class="modal__intro" id="doneText"></p>
+      <dl class="summary" id="doneSummary"></dl>
+      <a class="submit submit--link" id="waBtn" href="#" target="_blank" rel="noopener">
+        <span class="submit__text">Confirmar por WhatsApp</span>
+        <span class="submit__dot"><svg class="ico"><use href="#i-arrow"/></svg></span>
+      </a>
+      <button class="modal__again" type="button" data-open-agenda>Ver mis citas</button>
+      <button class="modal__again" type="button" data-close-modal>Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- AGENDA DE CITAS -->
+<div class="modal" id="agendaModal" aria-hidden="true">
+  <div class="modal__backdrop" data-close-agenda></div>
+  <div class="modal__dialog agenda" role="dialog" aria-modal="true" aria-labelledby="agendaTitle">
+    <button class="modal__close" data-close-agenda aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>
+    </button>
+
+    <header class="agenda__head">
+      <span class="agenda__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+      <div>
+        <h3 class="modal__title" id="agendaTitle">Agenda de citas</h3>
+        <p class="modal__intro" id="agendaSub">Tus reservas organizadas por fecha y horario.</p>
+      </div>
+    </header>
+
+    <div class="agenda__stat">
+      <strong id="agendaCount">0</strong>
+      <span id="agendaCountLabel"></span>
+    </div>
+
+    <div class="agenda__banner" id="agendaBanner" hidden>
+      <span id="bannerText"></span>
+      <button type="button" id="agendaRefresh" hidden>Actualizar</button>
+    </div>
+
+    <div class="agenda__tabs" id="agendaTabs">
+      <button type="button" class="is-active" data-tab="proximas">Próximas</button>
+      <button type="button" data-tab="anteriores">Anteriores</button>
+    </div>
+
+    <div id="agendaList"></div>
+    <p class="agenda__empty" id="agendaEmpty" hidden></p>
+
+    <button type="button" class="act act--wide" id="agendaAgain">Volver a reservar</button>
+
+    <div class="agenda__foot">
+      <button type="button" class="linklike" id="ownerToggle"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg><span>Acceso del salón</span></button>
+    </div>
+    <form class="owner" id="ownerForm" hidden>
+      <label class="owner__label" for="ownerPass">Contraseña del salón</label>
+      <div class="owner__row">
+        <input class="input" type="password" id="ownerPass" autocomplete="current-password" placeholder="Contraseña">
+        <button type="submit" class="act act--fill owner__btn" id="ownerBtn">Entrar</button>
+      </div>
+      <p class="field__error" id="ownerErr" hidden></p>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>

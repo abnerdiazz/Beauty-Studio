@@ -1,0 +1,58 @@
+BEAUTY STUDIO - CÓMO PUBLICAR Y USAR LA AGENDA
+================================================
+
+NIVEL 1 - Publicar la web (arrastrar y soltar)
+----------------------------------------------
+1. Entra a https://app.netlify.com/drop y arrastra la carpeta completa.
+2. Funciona todo: web, formulario de reserva, fotos de referencia y la agenda.
+3. En este nivel, la opción "Citas" de cada clienta muestra solo las reservas
+   hechas desde SU dispositivo (se guardan en su navegador).
+4. Las reservas de todas las clientas llegan a Netlify > Forms > "reserva".
+   Activa los avisos por correo en Forms > Form notifications > Add notification.
+   Cada solicitud trae un enlace "whatsapp_confirmacion" que abre el chat con la
+   clienta con el mensaje de confirmación ya escrito.
+
+
+NIVEL 2 - Ver las citas de TODAS las clientas en la agenda (Modo salón)
+-----------------------------------------------------------------------
+Hace falta la función del servidor (carpeta netlify/functions). Según la
+documentación de Netlify, las funciones se despliegan conectando el sitio a Git
+(por ejemplo GitHub) o con la herramienta de línea de comandos de Netlify
+(netlify deploy --prod). Arrastrar la carpeta no está documentado para funciones.
+
+1. Sube esta carpeta a un repositorio de GitHub y conéctalo en Netlify
+   (Add new site > Import an existing project).
+2. En Site configuration > Environment variables crea estas 3 variables:
+     AGENDA_PASSWORD   = la contraseña que usará la dueña (elige una larga)
+     AGENDA_API_TOKEN  = token personal de Netlify
+                         (User settings > Applications > Personal access tokens)
+     AGENDA_SITE_ID    = Site configuration > Site information > "Site ID"
+3. Vuelve a desplegar el sitio (Deploys > Trigger deploy).
+4. En la web: Citas > "Acceso del salón" > escribe la contraseña.
+   Verás todas las reservas ordenadas por fecha y hora, con los botones
+   "Confirmar por WhatsApp" y "Enviar recordatorio".
+
+Importante: la contraseña y el token NUNCA van en el código de la web; viven solo
+en las variables de Netlify. Las clientas no pueden ver las reservas de otras.
+
+
+PIN LOCAL (solo Nivel 1)
+------------------------
+Si la función no está configurada, "Acceso del salón" usa un PIN guardado en
+script.js (constante OWNER_PIN, por defecto "beauty2026"). CÁMBIALO.
+Ese PIN solo muestra u oculta los botones de confirmar/recordatorio en el
+dispositivo; no protege datos, porque en ese modo cada dispositivo solo tiene sus
+propias reservas.
+
+
+OTROS AJUSTES (script.js, al inicio)
+------------------------------------
+SALON_WA                  enlace de WhatsApp de la dueña (las clientas escriben aquí)
+REQUIRE_SLOT_PER_SERVICE  true = un horario por cada servicio elegido
+GROUPS                    lista de horarios disponibles
+
+
+FOTOS
+-----
+Están en la carpeta images/. Si el cliente tiene los originales, reemplázalas
+con el mismo nombre de archivo.
