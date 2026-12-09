@@ -34,7 +34,7 @@ function toReserva(sub) {
     .map(n => parseInt(n, 10))
     .filter(Number.isFinite);
   return {
-    id: sub.id,
+    id: String(d.reserva_id || sub.id),
     nombre: String(d.nombre || '').trim(),
     servicios: String(d.servicios_texto || '').split(',').map(x => x.trim()).filter(Boolean),
     diaISO: String(d.dia_iso || ''),
@@ -73,7 +73,27 @@ exports.handler = async event => {
       subs = subs.concat(batch);
       if (batch.length < 100) break;
     }
-    const reservas = subs.map(toReserva).filter(r => r.diaISO && r.minutos.length);
+    // Cancelaciones: formulario "cancelacion" (lo envía la clienta o el salón)
+    const cancels = new Map();
+    const cform = forms.find(f => f.name === 'cancelacion');
+    if (cform) {
+      let csubs = [];
+      for (let page = 1; page <= 5; page++) {
+        const batch = await api(`/forms/${cform.id}/submissions?per_page=100&page=${page}`, token);
+        csubs = csubs.concat(batch);
+        if (batch.length < 100) break;
+      }
+      csubs.forEach(c => {
+        const d = c.data || {};
+        const id = String(d.reserva_id || '').trim();
+        if (id) cancels.set(id, d.origen === 'salon' ? 'salon' : 'clienta');
+      });
+    }
+
+    const reservas = subs
+      .map(toReserva)
+      .filter(r => r.diaISO && r.minutos.length)
+      .map(r => (cancels.has(r.id) ? { ...r, cancelada: true, canceladaPor: cancels.get(r.id) } : r));
     return json(200, { reservas });
   } catch (err) {
     return json(502, { error: 'netlify_api' });

@@ -521,11 +521,38 @@
   }
   $('#waBtn').addEventListener('click', () => { if (lastSalonMsg) copyHint(lastSalonMsg); });
 
+  /* ================= Código único y cancelaciones ================= */
+  function newId() {
+    const a = new Uint8Array(12);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+    else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
+    return 'r' + Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  // Avisa a Netlify (formulario "cancelacion"): quedará registrado y llega el correo al salón
+  async function postCancel(r, origen) {
+    const body = new URLSearchParams({
+      'form-name': 'cancelacion',
+      reserva_id: r.id,
+      origen,
+      nombre: r.nombre,
+      servicios_texto: r.servicios.join(', '),
+      dia_iso: r.diaISO,
+      horarios_texto: r.minutos.map(fmtTime).join(', '),
+      telefono_completo: r.telefono ? '+' + r.telefono : ''
+    });
+    try {
+      const res = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
+      return res.ok;
+    } catch (_) { return false; }
+  }
+
   /* ================= Guardado local de reservas ================= */
   function saveLocal(info) {
     const list = load(LS_RES, []);
     list.push({
-      id: 'l' + Date.now(),
+      id: info.id || ('l' + Date.now()),
+      enviada: !!info.enviada,
       nombre: info.nombre,
       servicios: info.servicios,
       diaISO: info.diaISO,
@@ -566,7 +593,9 @@
     submitBtn.classList.add('is-loading');
 
     const info = collect();
+    info.id = newId();
     const data = new FormData(form);
+    data.set('reserva_id', info.id);
     data.set('nombre', info.nombre);
     data.set('servicios_texto', info.servicios.join(', '));
     data.set('dia', info.dia);
@@ -587,6 +616,7 @@
       saved = res.ok;
     } catch (_) { /* sin conexión o fuera de Netlify */ }
 
+    info.enviada = saved;
     saveLocal(info);
     showDone(info, saved);
     resetForm();
@@ -646,7 +676,10 @@
     talla: r.talla || '',
     telefono: String(r.telefono || '').replace(/\D/g, ''),
     fotos: r.fotos || 0,
-    referencias: r.referencias || []
+    referencias: r.referencias || [],
+    enviada: !!r.enviada,
+    cancelada: !!r.cancelada,
+    canceladaPor: r.canceladaPor || ''
   });
   const byTime = (a, b) => a.diaISO.localeCompare(b.diaISO) || (a.minutos[0] || 0) - (b.minutos[0] || 0);
 
@@ -657,13 +690,50 @@
     setTimeout(renderAgenda, 60);
   }
 
+  const cancelSalonMsg = r => [
+    `Hola, ${r.nombre} ♡`,
+    `Te escribimos de ${STUDIO}: tu cita del ${r.diaISO} (${r.minutos.map(fmtTime).join(', ')}) fue cancelada.`,
+    'Si quieres reagendar, escríbenos por aquí 💕'
+  ].join('\n');
+
+  function removeLocal(id) {
+    store(LS_RES, load(LS_RES, []).filter(x => String(x.id) !== String(id)));
+    updateBadge();
+    renderAgenda();
+  }
+
+  // Botón con confirmación en la misma tarjeta (sin ventanas emergentes)
+  function cancelControl(label, question, onYes) {
+    const wrap = el('div', 'appt__cancel');
+    const btn = el('button', 'act act--danger', label);
+    btn.type = 'button';
+    const ask = el('div', 'appt__ask');
+    ask.hidden = true;
+    const yes = el('button', 'act act--danger-fill', 'Sí, confirmar');
+    const no = el('button', 'act', 'No, volver');
+    yes.type = no.type = 'button';
+    ask.append(el('p', null, question), yes, no);
+    btn.addEventListener('click', () => { btn.hidden = true; ask.hidden = false; });
+    no.addEventListener('click', () => { ask.hidden = true; btn.hidden = false; });
+    yes.addEventListener('click', async () => {
+      yes.disabled = no.disabled = true;
+      const done = await onYes();
+      if (done === false) yes.disabled = no.disabled = false;
+    });
+    wrap.append(btn, ask);
+    return wrap;
+  }
+
   function buildCard(r) {
-    const card = el('article', 'appt');
+    const card = el('article', 'appt' + (r.cancelada ? ' appt--cancel' : ''));
 
     const top = el('div', 'appt__top');
     top.append(el('h5', 'appt__name', r.nombre));
     let chipText = 'Guardada', chipCls = 'status';
-    if (agenda.owner) {
+    if (r.cancelada) {
+      chipText = r.canceladaPor === 'salon' ? 'Cancelada por el salón' : 'Cancelada por la clienta';
+      chipCls += ' status--cancel';
+    } else if (agenda.owner) {
       const est = load(LS_EST, {})[r.id];
       if (est === 'confirmada') { chipText = 'Confirmada'; }
       else if (est === 'recordatorio') { chipText = 'Recordatorio enviado'; chipCls += ' status--sent'; }
@@ -695,19 +765,54 @@
     }
 
     const actions = el('div', 'appt__actions');
+    const tISO = iso(todayD());
     if (agenda.owner) {
-      if (r.telefono) {
-        const ok = action('act act--fill', 'i-check', 'Confirmar por WhatsApp', waUrl(r.telefono, confirmacionMsg(r)));
-        ok.addEventListener('click', () => setEstado(r.id, 'confirmada'));
-        const rec = action('act', 'i-send', 'Enviar recordatorio', waUrl(r.telefono, recordatorioMsg(r)));
-        rec.addEventListener('click', () => setEstado(r.id, 'recordatorio'));
-        actions.append(ok, rec);
+      if (r.cancelada) {
+        if (r.canceladaPor === 'salon' && r.telefono) {
+          actions.append(action('act', 'i-send', 'Avisar a la clienta por WhatsApp', waUrl(r.telefono, cancelSalonMsg(r))));
+        }
+      } else {
+        if (r.telefono) {
+          const ok = action('act act--fill', 'i-check', 'Confirmar por WhatsApp', waUrl(r.telefono, confirmacionMsg(r)));
+          ok.addEventListener('click', () => setEstado(r.id, 'confirmada'));
+          const rec = action('act', 'i-send', 'Enviar recordatorio', waUrl(r.telefono, recordatorioMsg(r)));
+          rec.addEventListener('click', () => setEstado(r.id, 'recordatorio'));
+          actions.append(ok, rec);
+        }
+        if (agenda.source === 'server' && r.diaISO >= tISO) {
+          actions.append(cancelControl('Cancelar esta cita', '¿Cancelar la cita de ' + r.nombre + '?', async () => {
+            const ok = await postCancel(r, 'salon');
+            if (!ok) { toast('No se pudo cancelar. Intenta de nuevo.'); return false; }
+            const it = agenda.server.find(x => String(x.id) === r.id);
+            if (it) { it.cancelada = true; it.canceladaPor = 'salon'; }
+            toast('Cita cancelada. Puedes avisar a la clienta por WhatsApp.');
+            renderAgenda();
+            return true;
+          }));
+        }
       }
     } else {
       const msg = reservaMsg(r);
-      const send = action('act', 'i-chat', `Enviar reserva a ${STUDIO}`, salonUrl(msg));
-      send.addEventListener('click', () => copyHint(msg));
-      actions.append(send);
+      if (r.diaISO >= tISO) {
+        const send = action('act', 'i-chat', `Enviar reserva a ${STUDIO}`, salonUrl(msg));
+        send.addEventListener('click', () => copyHint(msg));
+        actions.append(send);
+      }
+      if (r.diaISO >= tISO && r.enviada) {
+        actions.append(cancelControl('Cancelar mi cita', '¿Seguro que quieres cancelar tu cita?', async () => {
+          const ok = await postCancel(r, 'clienta');
+          if (!ok) { toast('No pudimos avisar al salón. Intenta de nuevo o escríbenos por WhatsApp.'); return false; }
+          removeLocal(r.id);
+          toast('Cita cancelada. Ya avisamos al salón.');
+          return true;
+        }));
+      } else {
+        actions.append(cancelControl('Quitar de mi lista', '¿Quitar esta reserva de tu lista?', async () => {
+          removeLocal(r.id);
+          toast('Reserva quitada de tu lista.');
+          return true;
+        }));
+      }
     }
     if (actions.children.length) card.append(actions);
     return card;
@@ -725,7 +830,7 @@
       : all.filter(r => r.diaISO < tISO).sort((a, b) => byTime(b, a));
 
     $('#agendaSub').textContent = owner ? 'Citas organizadas por fecha y horario.' : 'Tus reservas organizadas por fecha y horario.';
-    $('#agendaCount').textContent = String(list.length);
+    $('#agendaCount').textContent = String(list.filter(r => !r.cancelada).length);
     $('#agendaCountLabel').textContent = owner
       ? (proximas ? 'Citas próximas agendadas' : 'Citas anteriores')
       : (proximas ? 'Reservas próximas guardadas en este dispositivo' : 'Reservas anteriores en este dispositivo');
@@ -751,7 +856,10 @@
       if (dISO === tISO) title += ' · Hoy';
       else if (dISO === tomorrowISO) title += ' · Mañana';
       const h = el('h4', 'day__title');
-      h.append(el('span', null, title), el('small', null, plural(rs.length, 'cita')));
+      const act = rs.filter(r => !r.cancelada).length, can = rs.length - act;
+      let cnt = plural(act, 'cita');
+      if (can) cnt += ` · ${plural(can, 'cancelada')}`;
+      h.append(el('span', null, title), el('small', null, cnt));
       day.append(h);
       rs.forEach(r => day.append(buildCard(r)));
       agendaList.append(day);

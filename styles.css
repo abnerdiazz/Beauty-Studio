@@ -580,3 +580,17 @@ fieldset{border:0;min-width:0}
   *{transition:none !important;animation:none !important}
   .reveal{opacity:1;transform:none}
 }
+
+/* ---- Cancelaciones ---- */
+.appt--cancel{opacity:.78;background:#fbf6f3}
+.appt--cancel .appt__name{text-decoration:line-through;text-decoration-thickness:1.5px}
+.status--cancel{background:#f3dcd6;color:#8a3a2c}
+.appt__cancel{display:grid;gap:9px}
+.act--danger{border-color:#c98a7d;color:#8a3a2c}
+.act--danger:hover{background:rgba(138,58,44,.08)}
+.act--danger-fill{background:#8a3a2c;border-color:#8a3a2c;color:#fff}
+.act--danger-fill:hover{background:#6f2d22;color:#fff}
+.appt__ask{display:grid;gap:9px}
+.appt__ask p{margin:0;font-size:.78rem;font-weight:700;color:#8a3a2c;text-align:center}
+.act:disabled{opacity:.6;cursor:wait}
+.appt__ask[hidden],.appt__cancel [hidden]{display:none}

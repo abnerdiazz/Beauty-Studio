@@ -56,3 +56,16 @@ FOTOS
 -----
 Están en la carpeta images/. Si el cliente tiene los originales, reemplázalas
 con el mismo nombre de archivo.
+
+------------------------------------------------------------
+CANCELACIONES (nuevo)
+------------------------------------------------------------
+- Cada reserva lleva un código único (reserva_id) que se guarda en Netlify y en el
+  dispositivo de la clienta.
+- La clienta puede pulsar "Cancelar mi cita" en Citas (solo desde el dispositivo donde reservó).
+- La dueña, en modo salón, puede pulsar "Cancelar esta cita". La cita NO se borra: aparece
+  marcada como "Cancelada por la clienta" o "Cancelada por el salón".
+- Las cancelaciones se guardan en un formulario de Netlify llamado "cancelacion".
+  Después del primer despliegue: Forms > Submission notifications > Add notification >
+  Email notification, elige el formulario "cancelacion" para recibir el aviso por correo.
+- Para borrar de verdad una reserva: Netlify > Forms > reserva > Delete submission.
