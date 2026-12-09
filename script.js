@@ -3,7 +3,7 @@
 
   /* ================= Configuración ================= */
   const STUDIO = 'Beauty Studio';
-  const SALON_WA = 'https://wa.me/ar/2PIHMWHLKURW0';     // WhatsApp de la dueña: aquí escriben las clientas
+  const SALON_WA = 'https://wa.me/51939679301';     // WhatsApp de la dueña: aquí escriben las clientas
   const AGENDA_ENDPOINT = '/.netlify/functions/agenda';   // lectura segura de todas las reservas (ver LEEME.txt)
   const OWNER_PIN = 'beauty2026';                         // Modo local: solo muestra/oculta los botones del salón. CÁMBIALO.
   const REQUIRE_SLOT_PER_SERVICE = true;                  // true = un horario por cada servicio elegido
