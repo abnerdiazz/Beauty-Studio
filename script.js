@@ -607,12 +607,42 @@
 
   /* ================= Menú según la sesión ================= */
   let badgeSeq = 0;
+  const initialsOf = name => String(name || '?').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0).toUpperCase()).join('') || '?';
+  const displayName = u => (u.rol === 'duena' ? 'Dueña' : u.nombre);
+  async function gravatarUrl(email) {
+    try {
+      if (!email || !(window.crypto && crypto.subtle)) return '';
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.trim().toLowerCase()));
+      const hex = Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+      return `https://gravatar.com/avatar/${hex}?s=96&d=404`;
+    } catch (_) { return ''; }
+  }
+  let avatarSeq = 0;
+  async function renderProfile() {
+    const box = $('#navUser');
+    const u = session.user;
+    box.hidden = !u;
+    if (!u) return;
+    const seq = ++avatarSeq;
+    const av = $('#navAvatar');
+    av.textContent = initialsOf(displayName(u));
+    $('#navUname').textContent = displayName(u);
+    box.title = displayName(u);
+    // Foto: la de la dueña es el logo; la de las clientas, su foto pública de Gravatar (si la tienen)
+    const src = u.rol === 'duena' ? 'icons/icon-96.png' : await gravatarUrl(u.email);
+    if (seq !== avatarSeq || !src) return;
+    const img = new Image();
+    img.alt = '';
+    img.onload = () => { if (seq === avatarSeq && session.user) { av.textContent = ''; av.append(img); } };
+    img.src = src; // si no existe la foto, se queda con las iniciales
+  }
   function updateNav() {
     const logged = !!session.user;
     $('#navAccount').textContent = logged ? 'Salir' : 'Ingresar';
     $('#navCitas').hidden = !logged;
     $('#navCitasText').textContent = isOwner() ? 'Panel del salón' : 'Mis citas';
     if (!logged) { $('#navBadge').hidden = true; }
+    renderProfile();
   }
   async function refreshBadge() {
     const badge = $('#navBadge');
@@ -1044,7 +1074,7 @@
     refreshBadge();
     if (p && p.type === 'reservar') { openModal(p.service); return; }
     if (p && p.type === 'retomar') { toast('Listo, ya puedes enviar tu solicitud.'); return; }
-    toast(`¡Hola, ${session.user.nombre}!`);
+    toast(`¡Hola, ${displayName(session.user)}!`);
   }
 
   async function submitAuth(form, btn, errEl, path, body) {
@@ -1165,6 +1195,7 @@
 
   /* ================= Eventos globales ================= */
   document.addEventListener('click', e => {
+    if (e.target.closest('#navUser')) { openCitas(); return; }
     if (e.target.closest('[data-open-auth]')) { e.preventDefault(); if (session.user) logout(); else openAuth(); return; }
     if (e.target.closest('[data-open-agenda]')) { e.preventDefault(); openCitas(); return; }
     if (e.target.closest('[data-close-agenda]')) { closeAgenda(); return; }

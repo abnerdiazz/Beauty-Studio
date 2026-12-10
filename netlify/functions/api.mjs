@@ -163,7 +163,7 @@ async function login(body, ctx) {
     if (!OWNER_PASS()) return fail(503, 'El acceso del salón no está configurado (falta AGENDA_PASSWORD en Netlify).');
     if (!safeEqual(password, OWNER_PASS())) return wrong();
     await clearFailures(idKey);
-    const duena = { id: 'duena', rol: 'duena', nombre: 'Dueña del salón', email: '' };
+    const duena = { id: 'duena', rol: 'duena', nombre: 'Dueña', email: '' };
     return json(200, { token: issue(duena), usuario: publicUser(duena) });
   }
 
