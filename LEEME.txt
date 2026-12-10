@@ -1,82 +1,53 @@
-BEAUTY STUDIO - CÓMO PUBLICAR Y USAR LA AGENDA
-================================================
+BEAUTY STUDIO - GUÍA RÁPIDA
+===========================
 
-NIVEL 1 - Publicar la web (arrastrar y soltar)
-----------------------------------------------
-1. Entra a https://app.netlify.com/drop y arrastra la carpeta completa.
-2. Funciona todo: web, formulario de reserva, fotos de referencia y la agenda.
-3. En este nivel, la opción "Citas" de cada clienta muestra solo las reservas
-   hechas desde SU dispositivo (se guardan en su navegador).
-4. Las reservas de todas las clientas llegan a Netlify > Forms > "reserva".
-   Activa los avisos por correo en Forms > Form notifications > Add notification.
-   Cada solicitud trae un enlace "whatsapp_confirmacion" que abre el chat con la
-   clienta con el mensaje de confirmación ya escrito.
+QUÉ INCLUYE
+- Página web (index.html, styles.css, script.js) con reservas.
+- Cuentas: las clientas crean su cuenta (nombre, correo y contraseña) para reservar y ver "Mis citas".
+- Panel del salón: la dueña entra con su usuario y contraseña (misma ventana de "Ingresar") y ve
+  solo las reservas, ordenadas, con botón de WhatsApp y aviso de "mensaje enviado".
+- Servidor: netlify/functions/api.mjs (guarda cuentas y reservas en Netlify Blobs).
+- package.json: le dice a Netlify que instale @netlify/blobs. NO lo borres.
 
+1) SUBIR A GITHUB
+   Copia TODO el contenido de esta carpeta dentro de tu carpeta beauty-studio (reemplaza archivos) y:
+     git add .
+     git commit -m "Cuentas de clientas y panel del salón"
+     git push
+   Netlify publica solo. Se borró el archivo viejo netlify/functions/agenda.js: al hacer "git add ." Git lo quita.
 
-NIVEL 2 - Ver las citas de TODAS las clientas en la agenda (Modo salón)
------------------------------------------------------------------------
-Hace falta la función del servidor (carpeta netlify/functions). Según la
-documentación de Netlify, las funciones se despliegan conectando el sitio a Git
-(por ejemplo GitHub) o con la herramienta de línea de comandos de Netlify
-(netlify deploy --prod). Arrastrar la carpeta no está documentado para funciones.
+2) VARIABLES EN NETLIFY (Project configuration > Environment variables)
+   AGENDA_PASSWORD   La contraseña de la dueña. (obligatoria)
+                     Márcala como "Contains secret values". Nunca la escribas en el código.
+   AGENDA_USER       (opcional) Usuario de la dueña. Si no la creas, el usuario es:  duena
+   SESSION_SECRET    (recomendada) Un texto largo y aleatorio (40+ letras y números) para firmar las sesiones.
+   Después de crear o cambiar variables: Deploys > Trigger deploy > Deploy site.
+   Las variables AGENDA_API_TOKEN y AGENDA_SITE_ID ya no se usan (puedes borrarlas).
 
-1. Sube esta carpeta a un repositorio de GitHub y conéctalo en Netlify
-   (Add new site > Import an existing project).
-2. En Site configuration > Environment variables crea estas 3 variables:
-     AGENDA_PASSWORD   = la contraseña que usará la dueña (elige una larga)
-     AGENDA_API_TOKEN  = token personal de Netlify
-                         (User settings > Applications > Personal access tokens)
-     AGENDA_SITE_ID    = Site configuration > Site information > "Site ID"
-3. Vuelve a desplegar el sitio (Deploys > Trigger deploy).
-4. En la web: Citas > "Acceso del salón" > escribe la contraseña.
-   Verás todas las reservas ordenadas por fecha y hora, con los botones
-   "Confirmar por WhatsApp" y "Enviar recordatorio".
+3) CÓMO ENTRA LA DUEÑA
+   En la página: "Ingresar" -> Usuario: duena  y la contraseña AGENDA_PASSWORD.
+   Se abre el "Panel del salón" (la clienta nunca lo ve).
+   - Ordenar: Recién agregadas / Fecha más reciente / Fecha más antigua.
+   - Filtrar: Todas, Sin mensaje, Mensaje enviado, Hoy, Mañana, Canceladas, o un día en el calendario.
+   - "Enviar mensaje por WhatsApp": abre el WhatsApp de la dueña con el chat de la clienta y el mensaje listo.
+     ¡Ojo! WhatsApp no permite enviar solo: hay que pulsar el botón verde de enviar. Al pulsar el botón de la
+     página, la reserva queda marcada "Mensaje enviado" (con "Deshacer" por si no lo envió).
 
-Importante: la contraseña y el token NUNCA van en el código de la web; viven solo
-en las variables de Netlify. Las clientas no pueden ver las reservas de otras.
+4) CLIENTAS
+   - Sin cuenta no se puede reservar: "Reservar" pide iniciar sesión o crear cuenta.
+   - Las contraseñas se guardan cifradas. No hay "olvidé mi contraseña": si una clienta la olvida,
+     puede crear otra cuenta con otro correo (o se le puede dar soporte desde Netlify).
+   - "Mis citas": ve y cancela sus propias citas.
 
+5) CORREOS DE AVISO
+   Cada reserva y cancelación sigue llegando también por Netlify Forms (formularios "reserva" y "cancelacion").
+   Configura en Netlify: Forms > Form notifications > Email notification para ambos.
 
-PIN LOCAL (solo Nivel 1)
-------------------------
-Si la función no está configurada, "Acceso del salón" usa un PIN guardado en
-script.js (constante OWNER_PIN, por defecto "beauty2026"). CÁMBIALO.
-Ese PIN solo muestra u oculta los botones de confirmar/recordatorio en el
-dispositivo; no protege datos, porque en ese modo cada dispositivo solo tiene sus
-propias reservas.
+6) PRUEBA RÁPIDA DESPUÉS DE PUBLICAR
+   a) Crea una cuenta de prueba y haz una reserva. b) Cierra sesión. c) Entra como duena.
+   d) Comprueba que aparece la reserva y el botón de WhatsApp. e) Cancela la reserva de prueba.
 
-
-OTROS AJUSTES (script.js, al inicio)
-------------------------------------
-SALON_WA                  enlace de WhatsApp de la dueña (las clientas escriben aquí)
-REQUIRE_SLOT_PER_SERVICE  true = un horario por cada servicio elegido
-GROUPS                    lista de horarios disponibles
-
-
-FOTOS
------
-Están en la carpeta images/. Si el cliente tiene los originales, reemplázalas
-con el mismo nombre de archivo.
-
-------------------------------------------------------------
-CANCELACIONES (nuevo)
-------------------------------------------------------------
-- Cada reserva lleva un código único (reserva_id) que se guarda en Netlify y en el
-  dispositivo de la clienta.
-- La clienta puede pulsar "Cancelar mi cita" en Citas (solo desde el dispositivo donde reservó).
-- La dueña, en modo salón, puede pulsar "Cancelar esta cita". La cita NO se borra: aparece
-  marcada como "Cancelada por la clienta" o "Cancelada por el salón".
-- Las cancelaciones se guardan en un formulario de Netlify llamado "cancelacion".
-  Después del primer despliegue: Forms > Submission notifications > Add notification >
-  Email notification, elige el formulario "cancelacion" para recibir el aviso por correo.
-- Para borrar de verdad una reserva: Netlify > Forms > reserva > Delete submission.
-
-------------------------------------------------------------
-ÍCONO DE LA APP Y VISTA PREVIA DEL ENLACE
-------------------------------------------------------------
-- manifest.json + carpeta icons/ (16, 32, 48, 72, 96, 128, 144, 152, 167, 180, 192, 384, 512 y
-  maskable-512) + apple-touch-icon.png + favicon.ico + favicon.svg.
-- Al compartir el enlace (WhatsApp, etc.) se muestra el ícono cuadrado icons/icon-512.png.
-- El ícono sale del logo que envió el cliente (images/logo.png): monograma BS dorado sobre verde. Para poner el logo real de la clienta,
-  reemplaza los archivos de icons/ y apple-touch-icon.png con el mismo nombre y tamaño.
-- Si cambias la dirección de la web, actualiza las líneas og:image y twitter:image de index.html.
-- WhatsApp guarda la vista previa en caché: si no cambia, comparte el enlace con ?v=2 al final.
+7) OTROS
+   - WhatsApp del salón: https://wa.me/51939679301 (cámbialo en script.js: SALON_WA, e index.html).
+   - Íconos y vista previa al compartir: carpeta icons/ y manifest.json.
+   - Para cambiar el mensaje que se envía a las clientas: script.js, constante OWNER_MSG.

@@ -87,7 +87,8 @@
       <li><a href="#servicios" data-link>Servicios</a></li>
       <li><a href="#galeria" data-link>Galería</a></li>
       <li><a href="#reservar" data-open-modal>Reservar</a></li>
-      <li><a href="#agenda" data-open-agenda>Citas<span class="nav__badge" id="navBadge" hidden></span></a></li>
+      <li><a href="#agenda" data-open-agenda id="navCitas" hidden><span id="navCitasText">Mis citas</span><span class="nav__badge" id="navBadge" hidden></span></a></li>
+      <li><a href="#cuenta" data-open-auth id="navAccount">Ingresar</a></li>
     </ul>
   </header>
 
@@ -368,7 +369,7 @@
     <header class="agenda__head">
       <span class="agenda__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg></span>
       <div>
-        <h3 class="modal__title" id="agendaTitle">Agenda de citas</h3>
+        <h3 class="modal__title" id="agendaTitle">Mis citas</h3>
         <p class="modal__intro" id="agendaSub">Tus reservas organizadas por fecha y horario.</p>
       </div>
     </header>
@@ -378,10 +379,6 @@
       <span id="agendaCountLabel"></span>
     </div>
 
-    <div class="agenda__banner" id="agendaBanner" hidden>
-      <span id="bannerText"></span>
-      <button type="button" id="agendaRefresh" hidden>Actualizar</button>
-    </div>
 
     <div class="agenda__tabs" id="agendaTabs">
       <button type="button" class="is-active" data-tab="proximas">Próximas</button>
@@ -393,17 +390,110 @@
 
     <button type="button" class="act act--wide" id="agendaAgain">Volver a reservar</button>
 
-    <div class="agenda__foot">
-      <button type="button" class="linklike" id="ownerToggle"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg><span>Acceso del salón</span></button>
+  </div>
+</div>
+
+
+<!-- INGRESAR / CREAR CUENTA -->
+<div class="modal" id="authModal" aria-hidden="true">
+  <div class="modal__backdrop" data-close-auth></div>
+  <div class="modal__dialog auth" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <button class="modal__close" data-close-auth aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>
+    </button>
+    <h3 class="modal__title" id="authTitle">Tu cuenta</h3>
+    <p class="modal__intro" id="authIntro">Inicia sesión o crea tu cuenta para reservar y ver tus citas.</p>
+
+    <div class="agenda__tabs" id="authTabs">
+      <button type="button" class="is-active" data-auth-tab="login">Iniciar sesión</button>
+      <button type="button" data-auth-tab="registro">Crear cuenta</button>
     </div>
-    <form class="owner" id="ownerForm" hidden>
-      <label class="owner__label" for="ownerPass">Contraseña del salón</label>
-      <div class="owner__row">
-        <input class="input" type="password" id="ownerPass" autocomplete="current-password" placeholder="Contraseña">
-        <button type="submit" class="act act--fill owner__btn" id="ownerBtn">Entrar</button>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label class="label" for="lUser">Correo o usuario</label>
+        <input class="input" type="text" id="lUser" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="tucorreo@ejemplo.com">
       </div>
-      <p class="field__error" id="ownerErr" hidden></p>
+      <div class="field">
+        <label class="label" for="lPass">Contraseña</label>
+        <input class="input" type="password" id="lPass" autocomplete="current-password" placeholder="Tu contraseña">
+      </div>
+      <p class="field__error" id="loginErr" role="alert" hidden></p>
+      <button class="submit" type="submit" id="loginBtn">
+        <span class="submit__text">Iniciar sesión</span>
+        <span class="submit__dot"><svg class="ico"><use href="#i-arrow"/></svg></span>
+      </button>
     </form>
+
+    <form id="regForm" novalidate hidden>
+      <div class="field">
+        <label class="label" for="rNombre">Nombre</label>
+        <input class="input" type="text" id="rNombre" autocomplete="name" placeholder="Tu nombre">
+      </div>
+      <div class="field">
+        <label class="label" for="rEmail">Correo</label>
+        <input class="input" type="email" id="rEmail" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="tucorreo@ejemplo.com">
+      </div>
+      <div class="field">
+        <label class="label" for="rPass">Contraseña <em>mínimo 8 caracteres</em></label>
+        <input class="input" type="password" id="rPass" autocomplete="new-password" placeholder="Crea una contraseña">
+      </div>
+      <p class="field__error" id="regErr" role="alert" hidden></p>
+      <button class="submit" type="submit" id="regBtn">
+        <span class="submit__text">Crear mi cuenta</span>
+        <span class="submit__dot"><svg class="ico"><use href="#i-arrow"/></svg></span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- PANEL DEL SALÓN (solo la dueña) -->
+<div class="modal" id="panelModal" aria-hidden="true">
+  <div class="modal__backdrop" data-close-panel></div>
+  <div class="modal__dialog agenda panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+    <button class="modal__close" data-close-panel aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg>
+    </button>
+    <header class="agenda__head">
+      <span class="agenda__icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+      <div>
+        <h3 class="modal__title" id="panelTitle">Reservas del salón</h3>
+        <p class="modal__intro" id="panelSub">Todas las reservas de tus clientas.</p>
+      </div>
+    </header>
+
+    <div class="panel__stats">
+      <div><strong id="stTotal">0</strong><span>Reservas activas</span></div>
+      <div class="is-warn"><strong id="stPend">0</strong><span>Sin mensaje</span></div>
+      <div><strong id="stSent">0</strong><span>Mensaje enviado</span></div>
+    </div>
+
+    <div class="panel__bar">
+      <span class="panel__lbl">Ordenar</span>
+      <div class="agenda__tabs" id="panelSort">
+        <button type="button" class="is-active" data-sort="agregadas">Recién agregadas</button>
+        <button type="button" data-sort="recientes">Fecha: más reciente</button>
+        <button type="button" data-sort="antiguas">Fecha: más antigua</button>
+      </div>
+      <span class="panel__lbl">Filtrar</span>
+      <div class="pfilters" id="panelFilter">
+        <button type="button" class="is-active" data-f="todas">Todas</button>
+        <button type="button" data-f="pendientes">Sin mensaje</button>
+        <button type="button" data-f="enviados">Mensaje enviado</button>
+        <button type="button" data-f="hoy">Hoy</button>
+        <button type="button" data-f="manana">Mañana</button>
+        <button type="button" data-f="canceladas">Canceladas</button>
+      </div>
+      <div class="panel__date">
+        <label for="panelDay">Ver un día</label>
+        <input class="input" type="date" id="panelDay">
+        <button type="button" id="panelDayClear" hidden>Quitar</button>
+      </div>
+    </div>
+
+    <div class="panel__refresh"><button type="button" class="linklike" id="panelRefresh">Actualizar</button></div>
+    <div id="panelList"></div>
+    <p class="agenda__empty" id="panelEmpty" hidden></p>
   </div>
 </div>
 

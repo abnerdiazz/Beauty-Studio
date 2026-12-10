@@ -4,14 +4,10 @@
   /* ================= Configuración ================= */
   const STUDIO = 'Beauty Studio';
   const SALON_WA = 'https://wa.me/51939679301';     // WhatsApp de la dueña: aquí escriben las clientas
-  const AGENDA_ENDPOINT = '/.netlify/functions/agenda';   // lectura segura de todas las reservas (ver LEEME.txt)
-  const OWNER_PIN = 'beauty2026';                         // Modo local: solo muestra/oculta los botones del salón. CÁMBIALO.
   const REQUIRE_SLOT_PER_SERVICE = true;                  // true = un horario por cada servicio elegido
   const MAX_REFS = 3;                                     // fotos de referencia
   const BOOK_AHEAD_DAYS = 90;                             // hasta cuántos días adelante se reserva
   const MIN_LEAD_MIN = 60;                                // si reserva para hoy: mínimo 1 h de anticipación
-  const LS_RES = 'bs_reservas_v1';                        // reservas guardadas en este dispositivo
-  const LS_EST = 'bs_estado_v1';                          // estado (confirmada / recordatorio) en este dispositivo
 
   /* Horarios cada 1 h 30 min: 8:00–12:30 y 14:00–21:30, más el especial de las 11:00 p. m. */
   const range = (from, to, step) => { const out = []; for (let t = from; t <= to; t += step) out.push(t); return out; };
@@ -463,9 +459,10 @@
     renderSlots();
     updateStatus();
     refreshDesignHint();
+    if (!fNombre.value && isClient()) fNombre.value = session.user.nombre;
     modal.classList.add('is-open');
     modal.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
+    syncScroll();
     closeNav();
     if (!window.matchMedia('(pointer: coarse)').matches) {
       setTimeout(() => fNombre.focus({ preventScroll: true }), 250);
@@ -475,7 +472,7 @@
   function closeModal(skipFocus) {
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
+    syncScroll();
     if (!skipFocus && lastFocus) lastFocus.focus({ preventScroll: true });
   }
 
@@ -575,121 +572,61 @@
   }
   $('#waBtn').addEventListener('click', () => { if (lastSalonMsg) copyHint(lastSalonMsg); });
 
-  /* ================= Código único y cancelaciones ================= */
-  function newId() {
-    const a = new Uint8Array(12);
-    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
-    else for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256);
-    return 'r' + Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+  /* ================= Sesión y comunicación con el servidor ================= */
+  const SESSION_KEY = 'bs_sesion_v2';
+  const OWNER_MSG = '¡Hola, linda! 💗✨Tu momento de consentirte está cada vez más cerca. Te recuerdo tu cita. No olvides llegar puntual.\n¡Será un gusto atenderte!🌷💅';
+  const session = { token: '', user: null };
+  (() => { const s = load(SESSION_KEY, null); if (s && s.token && s.user) { session.token = s.token; session.user = s.user; } })();
+  const isOwner = () => !!session.user && session.user.rol === 'duena';
+  const isClient = () => !!session.user && session.user.rol === 'cliente';
+  function setSession(token, user) {
+    session.token = token; session.user = user;
+    try { if (token) localStorage.setItem(SESSION_KEY, JSON.stringify({ token, user })); else localStorage.removeItem(SESSION_KEY); } catch (_) { /* sin almacenamiento */ }
   }
 
-  // Avisa a Netlify (formulario "cancelacion"): quedará registrado y llega el correo al salón
-  async function postCancel(r, origen) {
-    const body = new URLSearchParams({
-      'form-name': 'cancelacion',
-      reserva_id: r.id,
-      origen,
-      nombre: r.nombre,
-      servicios_texto: r.servicios.join(', '),
-      dia_iso: r.diaISO,
-      horarios_texto: r.minutos.map(fmtTime).join(', '),
-      telefono_completo: r.telefono ? '+' + r.telefono : ''
-    });
+  async function api(method, path, body) {
+    const headers = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (session.token) headers.Authorization = 'Bearer ' + session.token;
+    let res;
     try {
-      const res = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
-      return res.ok;
-    } catch (_) { return false; }
+      res = await fetch('/api' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    } catch (_) {
+      return { ok: false, status: 0, data: { error: 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.' } };
+    }
+    let data = {};
+    try { data = await res.json(); } catch (_) { data = { error: res.status === 404 ? 'El servidor todavía no está activo en este sitio.' : 'Respuesta inesperada del servidor.' }; }
+    if (res.status === 401 && session.token && !/^\/(login|registro)/.test(path)) {
+      setSession('', null);
+      updateNav();
+    }
+    return { ok: res.ok, status: res.status, data };
   }
 
-  /* ================= Guardado local de reservas ================= */
-  function saveLocal(info) {
-    const list = load(LS_RES, []);
-    list.push({
-      id: info.id || ('l' + Date.now()),
-      enviada: !!info.enviada,
-      nombre: info.nombre,
-      servicios: info.servicios,
-      diaISO: info.diaISO,
-      minutos: info.minutos,
-      forma: info.forma,
-      talla: info.talla,
-      telefono: info.telefono,
-      fotos: info.fotos
-    });
-    store(LS_RES, list.slice(-50));
-    updateBadge();
-  }
+  function syncScroll() { document.body.style.overflow = document.querySelector('.modal.is-open') ? 'hidden' : ''; }
 
-  function updateBadge() {
+  /* ================= Menú según la sesión ================= */
+  let badgeSeq = 0;
+  function updateNav() {
+    const logged = !!session.user;
+    $('#navAccount').textContent = logged ? 'Salir' : 'Ingresar';
+    $('#navCitas').hidden = !logged;
+    $('#navCitasText').textContent = isOwner() ? 'Panel del salón' : 'Mis citas';
+    if (!logged) { $('#navBadge').hidden = true; }
+  }
+  async function refreshBadge() {
     const badge = $('#navBadge');
+    if (!isClient()) { badge.hidden = true; return; }
+    const seq = ++badgeSeq;
+    const r = await api('GET', '/reservas/mias');
+    if (seq !== badgeSeq || !r.ok) return;
     const tISO = iso(todayD());
-    const n = load(LS_RES, []).filter(r => r.diaISO >= tISO).length;
+    const n = r.data.reservas.filter(x => x.diaISO >= tISO && !x.cancelada).length;
     badge.textContent = String(n);
     badge.hidden = n === 0;
   }
 
-  /* ================= Envío del formulario ================= */
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    clearAll();
-
-    const errs = validate();
-    if (errs.length) {
-      const fields = errs.map(([k, m]) => setError(k, m));
-      const first = fields[0];
-      first.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const focusable = first.querySelector('input:not([disabled]):not([type=hidden]), button:not([disabled])');
-      if (focusable) focusable.focus({ preventScroll: true });
-      return;
-    }
-
-    submitBtn.disabled = true;
-    submitBtn.classList.add('is-loading');
-
-    const info = collect();
-    info.id = newId();
-    const data = new FormData(form);
-    data.set('reserva_id', info.id);
-    data.set('nombre', info.nombre);
-    data.set('servicios_texto', info.servicios.join(', '));
-    data.set('dia', info.dia);
-    data.set('dia_iso', info.diaISO);
-    data.set('horarios_texto', horariosTxt(info));
-    data.set('horarios_min', info.minutos.join(','));
-    data.set('telefono_completo', '+' + info.telefono);
-    data.set('whatsapp_confirmacion', waUrl(info.telefono, confirmacionMsg(info)));
-    for (let i = 1; i <= MAX_REFS; i++) {
-      const r = refs[i - 1];
-      if (r) data.set(`referencia_${i}`, r.blob, `referencia-${i}.jpg`);
-      else data.delete(`referencia_${i}`);
-    }
-
-    let saved = false;
-    try {
-      const res = await fetch('/', { method: 'POST', body: data });
-      saved = res.ok;
-    } catch (_) { /* sin conexión o fuera de Netlify */ }
-
-    info.enviada = saved;
-    saveLocal(info);
-    showDone(info, saved);
-    resetForm();
-  });
-
-  /* ================= Agenda de citas ================= */
-  const agendaModal = $('#agendaModal');
-  const agendaList = $('#agendaList');
-  const agendaEmpty = $('#agendaEmpty');
-  const agendaBanner = $('#agendaBanner');
-  const ownerToggle = $('#ownerToggle');
-  const ownerForm = $('#ownerForm');
-  const ownerPass = $('#ownerPass');
-  const ownerErr = $('#ownerErr');
-  const ownerBtn = $('#ownerBtn');
-  const agendaRefresh = $('#agendaRefresh');
-
-  const agenda = { owner: false, source: 'local', tab: 'proximas', server: [], pass: '' };
-
+  /* ================= Utilidades de interfaz ================= */
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -719,6 +656,8 @@
     p.append(el('strong', null, label + ' '), document.createTextNode(value));
     return p;
   };
+  const stampFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const stamp = isoStr => stampFmt.format(new Date(isoStr));
 
   const normalize = r => ({
     id: String(r.id),
@@ -730,19 +669,13 @@
     talla: r.talla || '',
     telefono: String(r.telefono || '').replace(/\D/g, ''),
     fotos: r.fotos || 0,
-    referencias: r.referencias || [],
-    enviada: !!r.enviada,
+    creada: r.creada || '',
     cancelada: !!r.cancelada,
-    canceladaPor: r.canceladaPor || ''
+    canceladaPor: r.canceladaPor || '',
+    mensaje: r.mensaje || null,
+    cuenta: r.cuenta || null
   });
   const byTime = (a, b) => a.diaISO.localeCompare(b.diaISO) || (a.minutos[0] || 0) - (b.minutos[0] || 0);
-
-  function setEstado(id, value) {
-    const st = load(LS_EST, {});
-    st[id] = value;
-    store(LS_EST, st);
-    setTimeout(renderAgenda, 60);
-  }
 
   const cancelSalonMsg = r => [
     `Hola, ${r.nombre} ♡`,
@@ -750,10 +683,14 @@
     'Si quieres reagendar, escríbenos por aquí 💕'
   ].join('\n');
 
-  function removeLocal(id) {
-    store(LS_RES, load(LS_RES, []).filter(x => String(x.id) !== String(id)));
-    updateBadge();
-    renderAgenda();
+  // Avisa a Netlify (formulario "cancelacion"): llega el correo al salón (si falla no pasa nada)
+  function postCancel(r, origen) {
+    const body = new URLSearchParams({
+      'form-name': 'cancelacion', reserva_id: r.id, origen, nombre: r.nombre,
+      servicios_texto: r.servicios.join(', '), dia_iso: r.diaISO,
+      horarios_texto: r.minutos.map(fmtTime).join(', '), telefono_completo: r.telefono ? '+' + r.telefono : ''
+    });
+    fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() }).catch(() => {});
   }
 
   // Botón con confirmación en la misma tarjeta (sin ventanas emergentes)
@@ -778,127 +715,66 @@
     return wrap;
   }
 
-  function buildCard(r) {
+  function cardHead(r, chipText, chipCls) {
     const card = el('article', 'appt' + (r.cancelada ? ' appt--cancel' : ''));
-
     const top = el('div', 'appt__top');
-    top.append(el('h5', 'appt__name', r.nombre));
-    let chipText = 'Guardada', chipCls = 'status';
-    if (r.cancelada) {
-      chipText = r.canceladaPor === 'salon' ? 'Cancelada por el salón' : 'Cancelada por la clienta';
-      chipCls += ' status--cancel';
-    } else if (agenda.owner) {
-      const est = load(LS_EST, {})[r.id];
-      if (est === 'confirmada') { chipText = 'Confirmada'; }
-      else if (est === 'recordatorio') { chipText = 'Recordatorio enviado'; chipCls += ' status--sent'; }
-      else { chipText = 'Pendiente'; chipCls += ' status--pending'; }
-    }
-    top.append(el('span', chipCls, chipText));
+    top.append(el('h5', 'appt__name', r.nombre), el('span', chipCls, chipText));
     card.append(top);
-
     const date = el('p', 'appt__date');
-    date.append(icon('i-calendar'), el('span', null, r.diaISO));
+    date.append(icon('i-calendar'), el('span', null, cap(dayFmt.format(parseISO(r.diaISO)))));
     card.append(date, el('hr', 'appt__rule'), el('h6', 'appt__h', 'Horario(s)'));
-
     const slots = el('ul', 'appt__slots');
     r.minutos.forEach(m => { const li = el('li'); li.append(icon('i-clock'), el('span', null, fmtTime(m))); slots.append(li); });
     card.append(slots);
-
     if (r.servicios.length) card.append(line('Servicios:', r.servicios.join(', ')));
     if (r.telefono) card.append(line('WhatsApp:', phoneVisible(r.telefono)));
     if (r.forma || r.talla) card.append(line('Forma:', [r.forma, r.talla && `Talla: ${r.talla}`].filter(Boolean).join(' · ')));
-    if (agenda.owner && r.referencias.length) {
-      const p = el('p', 'appt__line');
-      p.append(el('strong', null, 'Referencia: '));
-      r.referencias.forEach((u, i) => {
-        const a = el('a', null, `Foto ${i + 1}`);
-        a.href = u; a.target = '_blank'; a.rel = 'noopener';
-        p.append(a);
-      });
-      card.append(p);
-    }
+    return card;
+  }
 
-    const actions = el('div', 'appt__actions');
+  /* ================= Mis citas (clienta) ================= */
+  const agendaModal = $('#agendaModal');
+  const agendaList = $('#agendaList');
+  const agendaEmpty = $('#agendaEmpty');
+  const agenda = { tab: 'proximas', items: [], loaded: false };
+
+  function clientCard(r) {
     const tISO = iso(todayD());
-    if (agenda.owner) {
-      if (r.cancelada) {
-        if (r.canceladaPor === 'salon' && r.telefono) {
-          actions.append(action('act', 'i-send', 'Avisar a la clienta por WhatsApp', waUrl(r.telefono, cancelSalonMsg(r))));
-        }
-      } else {
-        if (r.telefono) {
-          const ok = action('act act--fill', 'i-check', 'Confirmar por WhatsApp', waUrl(r.telefono, confirmacionMsg(r)));
-          ok.addEventListener('click', () => setEstado(r.id, 'confirmada'));
-          const rec = action('act', 'i-send', 'Enviar recordatorio', waUrl(r.telefono, recordatorioMsg(r)));
-          rec.addEventListener('click', () => setEstado(r.id, 'recordatorio'));
-          actions.append(ok, rec);
-        }
-        if (agenda.source === 'server' && r.diaISO >= tISO) {
-          actions.append(cancelControl('Cancelar esta cita', '¿Cancelar la cita de ' + r.nombre + '?', async () => {
-            const ok = await postCancel(r, 'salon');
-            if (!ok) { toast('No se pudo cancelar. Intenta de nuevo.'); return false; }
-            const it = agenda.server.find(x => String(x.id) === r.id);
-            if (it) { it.cancelada = true; it.canceladaPor = 'salon'; }
-            toast('Cita cancelada. Puedes avisar a la clienta por WhatsApp.');
-            renderAgenda();
-            return true;
-          }));
-        }
-      }
-    } else {
+    let chipText = 'Guardada', chipCls = 'status';
+    if (r.cancelada) { chipText = r.canceladaPor === 'salon' ? 'Cancelada por el salón' : 'Cancelada por ti'; chipCls += ' status--cancel'; }
+    const card = cardHead(r, chipText, chipCls);
+    const actions = el('div', 'appt__actions');
+    if (!r.cancelada && r.diaISO >= tISO) {
       const msg = reservaMsg(r);
-      if (r.diaISO >= tISO) {
-        const send = action('act', 'i-chat', `Enviar reserva a ${STUDIO}`, salonUrl(msg));
-        send.addEventListener('click', () => copyHint(msg));
-        actions.append(send);
-      }
-      if (r.diaISO >= tISO && r.enviada) {
-        actions.append(cancelControl('Cancelar mi cita', '¿Seguro que quieres cancelar tu cita?', async () => {
-          const ok = await postCancel(r, 'clienta');
-          if (!ok) { toast('No pudimos avisar al salón. Intenta de nuevo o escríbenos por WhatsApp.'); return false; }
-          removeLocal(r.id);
-          toast('Cita cancelada. Ya avisamos al salón.');
-          return true;
-        }));
-      } else {
-        actions.append(cancelControl('Quitar de mi lista', '¿Quitar esta reserva de tu lista?', async () => {
-          removeLocal(r.id);
-          toast('Reserva quitada de tu lista.');
-          return true;
-        }));
-      }
+      const send = action('act', 'i-chat', `Escribir a ${STUDIO}`, salonUrl(msg));
+      send.addEventListener('click', () => copyHint(msg));
+      actions.append(send);
+      actions.append(cancelControl('Cancelar mi cita', '¿Seguro que quieres cancelar tu cita?', async () => {
+        const res = await api('POST', `/reservas/${r.id}/cancelar`);
+        if (!res.ok) { toast(res.data.error || 'No pudimos cancelar tu cita. Intenta de nuevo.'); return false; }
+        postCancel(r, 'clienta');
+        const it = agenda.items.find(x => x.id === r.id);
+        if (it) { it.cancelada = true; it.canceladaPor = 'clienta'; }
+        toast('Cita cancelada. Ya avisamos al salón.');
+        renderAgenda();
+        refreshBadge();
+        return true;
+      }));
     }
     if (actions.children.length) card.append(actions);
     return card;
   }
 
   function renderAgenda() {
-    const owner = agenda.owner;
-    const src = owner && agenda.source === 'server' ? agenda.server : load(LS_RES, []);
-    const all = src.map(normalize).filter(r => r.diaISO && r.minutos.length);
+    const all = agenda.items.map(normalize).filter(r => r.diaISO && r.minutos.length);
     const tISO = iso(todayD());
     const tomorrowISO = iso(addDays(todayD(), 1));
     const proximas = agenda.tab === 'proximas';
-    const list = proximas
-      ? all.filter(r => r.diaISO >= tISO).sort(byTime)
-      : all.filter(r => r.diaISO < tISO).sort((a, b) => byTime(b, a));
+    const list = proximas ? all.filter(r => r.diaISO >= tISO).sort(byTime) : all.filter(r => r.diaISO < tISO).sort((a, b) => byTime(b, a));
 
-    $('#agendaSub').textContent = owner ? 'Citas organizadas por fecha y horario.' : 'Tus reservas organizadas por fecha y horario.';
+    $('#agendaSub').textContent = session.user ? `Hola, ${session.user.nombre}. Tus reservas por fecha y horario.` : 'Tus reservas por fecha y horario.';
     $('#agendaCount').textContent = String(list.filter(r => !r.cancelada).length);
-    $('#agendaCountLabel').textContent = owner
-      ? (proximas ? 'Citas próximas agendadas' : 'Citas anteriores')
-      : (proximas ? 'Reservas próximas guardadas en este dispositivo' : 'Reservas anteriores en este dispositivo');
-
-    agendaBanner.hidden = !owner;
-    if (owner) {
-      const server = agenda.source === 'server';
-      agendaBanner.className = 'agenda__banner' + (server ? '' : ' is-warn');
-      $('#bannerText').textContent = server
-        ? 'Modo salón: estás viendo todas las reservas recibidas.'
-        : 'Modo salón (solo este dispositivo): aquí aparecen las reservas hechas desde este dispositivo. Para ver las de todas las clientas, activa la conexión con Netlify (ver LEEME.txt).';
-      agendaRefresh.hidden = !server;
-    }
-    ownerToggle.querySelector('span').textContent = owner ? 'Salir del modo salón' : 'Acceso del salón';
+    $('#agendaCountLabel').textContent = proximas ? 'Citas próximas' : 'Citas anteriores';
     agendaModal.querySelectorAll('#agendaTabs button').forEach(b => b.classList.toggle('is-active', b.dataset.tab === agenda.tab));
 
     agendaList.textContent = '';
@@ -915,122 +791,396 @@
       if (can) cnt += ` · ${plural(can, 'cancelada')}`;
       h.append(el('span', null, title), el('small', null, cnt));
       day.append(h);
-      rs.forEach(r => day.append(buildCard(r)));
+      rs.forEach(r => day.append(clientCard(r)));
       agendaList.append(day);
     });
-
-    agendaEmpty.hidden = list.length > 0;
-    if (!list.length) {
-      agendaEmpty.textContent = owner
-        ? (proximas ? 'Todavía no hay citas próximas.' : 'No hay citas anteriores.')
-        : (proximas ? 'Todavía no tienes reservas guardadas en este dispositivo. Pulsa "Volver a reservar" para agendar tu cita.' : 'No tienes reservas anteriores.');
-    }
+    agendaEmpty.hidden = list.length > 0 || !agenda.loaded;
+    if (!list.length) agendaEmpty.textContent = proximas ? 'Todavía no tienes citas próximas. Pulsa "Volver a reservar" para agendar la tuya.' : 'No tienes citas anteriores.';
   }
 
-  function openAgenda() {
+  async function openAgenda() {
     if (modal.classList.contains('is-open')) closeModal(true);
+    agenda.items = []; agenda.loaded = false;
     renderAgenda();
+    agendaEmpty.hidden = false;
+    agendaEmpty.textContent = 'Cargando tus citas…';
     agendaModal.classList.add('is-open');
     agendaModal.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
+    syncScroll();
     closeNav();
+    const r = await api('GET', '/reservas/mias');
+    if (!r.ok) {
+      if (r.status === 401) { closeAgenda(); openAuth('Tu sesión expiró. Inicia sesión de nuevo.'); return; }
+      agendaEmpty.textContent = r.data.error || 'No pudimos cargar tus citas.';
+      return;
+    }
+    agenda.items = r.data.reservas;
+    agenda.loaded = true;
+    renderAgenda();
   }
   function closeAgenda() {
     agendaModal.classList.remove('is-open');
     agendaModal.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
+    syncScroll();
+  }
+  agendaModal.querySelectorAll('#agendaTabs button').forEach(b => b.addEventListener('click', () => { agenda.tab = b.dataset.tab; renderAgenda(); }));
+  $('#agendaAgain').addEventListener('click', () => { closeAgenda(); startBooking(); });
+
+  /* ================= Panel del salón (dueña) ================= */
+  const panelModal = $('#panelModal');
+  const panelList = $('#panelList');
+  const panelEmpty = $('#panelEmpty');
+  const panelDay = $('#panelDay');
+  const panel = { items: [], sort: 'agregadas', filter: 'todas', day: '', loaded: false };
+
+  async function markMsg(r, enviado) {
+    const res = await api('POST', `/admin/reservas/${r.id}/mensaje`, { enviado });
+    if (!res.ok) { toast(res.data.error || 'No se pudo guardar el estado del mensaje.'); return false; }
+    const it = panel.items.find(x => String(x.id) === r.id);
+    if (it) it.mensaje = res.data.reserva.mensaje;
+    renderPanel();
+    return true;
   }
 
-  agendaModal.querySelectorAll('#agendaTabs button').forEach(b => b.addEventListener('click', () => {
-    agenda.tab = b.dataset.tab;
-    renderAgenda();
-  }));
-  $('#agendaAgain').addEventListener('click', () => { closeAgenda(); openModal(); });
-
-  /* ---------- Modo salón ---------- */
-  async function ownerLogin(password) {
-    let res = null;
-    try {
-      res = await fetch(AGENDA_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password })
-      });
-    } catch (_) { res = null; }
-
-    if (res && res.status === 401) return { ok: false, error: 'Contraseña incorrecta.' };
-    if (res && res.status === 502) return { ok: false, error: 'No pudimos leer las reservas desde Netlify. Revisa AGENDA_API_TOKEN y AGENDA_SITE_ID.' };
-    if (res && res.ok) {
+  async function showPhotos(r, holder, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Cargando fotos…';
+    let shown = 0;
+    for (let i = 1; i <= r.fotos; i++) {
       try {
-        const body = await res.json();
-        return { ok: true, source: 'server', items: body.reservas || [] };
-      } catch (_) { /* respuesta que no es JSON: seguimos al modo local */ }
+        const res = await fetch(`/api/reservas/${r.id}/foto/${i}`, { headers: { Authorization: 'Bearer ' + session.token } });
+        if (!res.ok) continue;
+        const url = URL.createObjectURL(await res.blob());
+        const a = el('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener';
+        const img = el('img'); img.src = url; img.alt = `Referencia ${i} de ${r.nombre}`;
+        a.append(img); holder.append(a); shown++;
+      } catch (_) { /* siguiente */ }
     }
-    // Servidor sin configurar (o sitio sin funciones): modo local con PIN
-    if (password === OWNER_PIN) return { ok: true, source: 'local', items: [] };
-    return { ok: false, error: 'Contraseña incorrecta.' };
+    btn.hidden = shown > 0;
+    if (!shown) { btn.disabled = false; btn.textContent = 'No se pudieron cargar. Reintentar'; }
   }
 
-  ownerToggle.addEventListener('click', () => {
-    if (agenda.owner) {
-      agenda.owner = false;
-      agenda.server = [];
-      agenda.pass = '';
-      renderAgenda();
-      toast('Saliste del modo salón.');
-      return;
-    }
-    ownerForm.hidden = !ownerForm.hidden;
-    ownerErr.hidden = true;
-    if (!ownerForm.hidden) ownerPass.focus();
-  });
+  function ownerCard(r) {
+    let chipText = r.mensaje ? 'Mensaje enviado' : 'Sin mensaje', chipCls = 'status ' + (r.mensaje ? 'status--sent' : 'status--pending');
+    if (r.cancelada) { chipText = r.canceladaPor === 'salon' ? 'Cancelada por el salón' : 'Cancelada por la clienta'; chipCls = 'status status--cancel'; }
+    const card = cardHead(r, chipText, chipCls);
+    if (!r.cancelada) card.classList.add(r.mensaje ? 'appt--sent' : 'appt--pend');
+    if (r.cuenta && r.cuenta.email) card.append(el('p', 'appt__acct', `Cuenta: ${r.cuenta.nombre || ''} · ${r.cuenta.email}`));
+    if (r.creada) card.append(el('p', 'appt__acct', `Reserva hecha el ${stamp(r.creada)}`));
 
-  ownerForm.addEventListener('submit', async e => {
-    e.preventDefault();
-    const pw = ownerPass.value;
-    if (!pw) return;
-    ownerErr.hidden = true;
-    ownerBtn.disabled = true;
-    const r = await ownerLogin(pw);
-    ownerBtn.disabled = false;
-    if (!r.ok) {
-      ownerErr.textContent = r.error;
-      ownerErr.hidden = false;
-      return;
+    if (r.fotos) {
+      const holder = el('div', 'appt__photos');
+      const b = el('button', 'linkbtn appt__more', `Ver fotos de referencia (${r.fotos})`);
+      b.type = 'button';
+      b.addEventListener('click', () => showPhotos(r, holder, b));
+      card.append(b, holder);
     }
-    agenda.owner = true;
-    agenda.source = r.source;
-    agenda.server = r.items;
-    agenda.pass = pw;
-    ownerPass.value = '';
-    ownerForm.hidden = true;
-    renderAgenda();
-  });
 
-  agendaRefresh.addEventListener('click', async () => {
-    const r = await ownerLogin(agenda.pass);
-    if (r.ok && r.source === 'server') {
-      agenda.server = r.items;
-      renderAgenda();
-      toast('Agenda actualizada.');
+    if (r.cancelada) {
+      if (r.canceladaPor === 'salon' && r.telefono) {
+        const act = el('div', 'appt__actions');
+        act.append(action('act', 'i-send', 'Avisar a la clienta por WhatsApp', waUrl(r.telefono, cancelSalonMsg(r))));
+        card.append(act);
+      }
+      return card;
+    }
+
+    const box = el('div', 'msgbox');
+    if (r.telefono) {
+      const sent = !!r.mensaje;
+      const a = action('act ' + (sent ? '' : 'act--fill'), 'i-send', sent ? 'Enviar el mensaje otra vez' : 'Enviar mensaje por WhatsApp', waUrl(r.telefono, OWNER_MSG));
+      a.dataset.msg = r.id;
+      a.addEventListener('click', () => { setTimeout(() => markMsg(r, true), 400); });
+      box.append(a);
     } else {
-      toast('No se pudo actualizar la agenda.');
+      box.append(el('p', 'appt__acct', 'Esta reserva no tiene número de WhatsApp.'));
     }
+    const st = el('div', 'msgstate ' + (r.mensaje ? 'msgstate--ok' : 'msgstate--pend'));
+    if (r.mensaje) {
+      st.append(icon('i-check'), el('span', null, `Mensaje enviado el ${stamp(r.mensaje.enviadoEn)}`));
+      const undo = el('button', null, 'Deshacer');
+      undo.type = 'button';
+      undo.addEventListener('click', () => markMsg(r, false));
+      st.append(undo);
+    } else {
+      st.append(el('span', null, 'Mensaje pendiente: aún no se le ha enviado'));
+    }
+    box.append(st);
+    card.append(box);
+
+    if (r.diaISO >= iso(todayD())) {
+      const act = el('div', 'appt__actions');
+      act.append(cancelControl('Cancelar esta cita', `¿Cancelar la cita de ${r.nombre}?`, async () => {
+        const res = await api('POST', `/reservas/${r.id}/cancelar`);
+        if (!res.ok) { toast(res.data.error || 'No se pudo cancelar. Intenta de nuevo.'); return false; }
+        postCancel(r, 'salon');
+        const it = panel.items.find(x => String(x.id) === r.id);
+        if (it) { it.cancelada = true; it.canceladaPor = 'salon'; }
+        toast('Cita cancelada. Puedes avisar a la clienta por WhatsApp.');
+        renderPanel();
+        return true;
+      }));
+      card.append(act);
+    }
+    return card;
+  }
+
+  function renderPanel() {
+    const all = panel.items.map(normalize).filter(r => r.diaISO && r.minutos.length);
+    const tISO = iso(todayD()), mISO = iso(addDays(todayD(), 1));
+    const activas = all.filter(r => !r.cancelada);
+    $('#stTotal').textContent = String(activas.length);
+    $('#stPend').textContent = String(activas.filter(r => !r.mensaje).length);
+    $('#stSent').textContent = String(activas.filter(r => r.mensaje).length);
+
+    const tests = {
+      todas: () => true,
+      pendientes: r => !r.cancelada && !r.mensaje,
+      enviados: r => !r.cancelada && !!r.mensaje,
+      hoy: r => !r.cancelada && r.diaISO === tISO,
+      manana: r => !r.cancelada && r.diaISO === mISO,
+      canceladas: r => r.cancelada
+    };
+    let list = all.filter(tests[panel.filter] || tests.todas);
+    if (panel.day) list = list.filter(r => r.diaISO === panel.day);
+    const sorters = {
+      agregadas: (a, b) => b.creada.localeCompare(a.creada),
+      recientes: (a, b) => byTime(b, a),
+      antiguas: (a, b) => byTime(a, b)
+    };
+    list.sort(sorters[panel.sort] || sorters.agregadas);
+
+    $('#panelSort').querySelectorAll('button').forEach(b => b.classList.toggle('is-active', b.dataset.sort === panel.sort));
+    $('#panelFilter').querySelectorAll('button').forEach(b => b.classList.toggle('is-active', b.dataset.f === panel.filter));
+    $('#panelDayClear').hidden = !panel.day;
+
+    panelList.textContent = '';
+    list.forEach(r => {
+      const wrap = el('div', 'panel__item');
+      wrap.append(ownerCard(r));
+      panelList.append(wrap);
+    });
+    panelEmpty.hidden = list.length > 0 || !panel.loaded;
+    if (!list.length) {
+      panelEmpty.textContent = !all.length ? 'Todavía no hay reservas.'
+        : panel.filter === 'pendientes' ? '¡Todo al día! No hay reservas pendientes de mensaje.'
+        : 'No hay reservas con ese filtro.';
+    }
+  }
+
+  async function loadPanel() {
+    const r = await api('GET', '/admin/reservas');
+    if (!r.ok) {
+      if (r.status === 401 || r.status === 403) { closePanel(); openAuth('Tu sesión expiró. Inicia sesión de nuevo.'); return false; }
+      panelEmpty.hidden = false;
+      panelEmpty.textContent = r.data.error || 'No pudimos cargar las reservas.';
+      return false;
+    }
+    panel.items = r.data.reservas;
+    panel.loaded = true;
+    renderPanel();
+    return true;
+  }
+
+  async function openPanel() {
+    if (modal.classList.contains('is-open')) closeModal(true);
+    panel.items = []; panel.loaded = false;
+    panelList.textContent = '';
+    panelEmpty.hidden = false;
+    panelEmpty.textContent = 'Cargando reservas…';
+    panelModal.classList.add('is-open');
+    panelModal.setAttribute('aria-hidden', 'false');
+    syncScroll();
+    closeNav();
+    await loadPanel();
+  }
+  function closePanel() {
+    panelModal.classList.remove('is-open');
+    panelModal.setAttribute('aria-hidden', 'true');
+    syncScroll();
+  }
+  $('#panelSort').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { panel.sort = b.dataset.sort; renderPanel(); } });
+  $('#panelFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { panel.filter = b.dataset.f; renderPanel(); } });
+  panelDay.addEventListener('change', () => { panel.day = panelDay.value; renderPanel(); });
+  $('#panelDayClear').addEventListener('click', () => { panel.day = ''; panelDay.value = ''; renderPanel(); });
+  $('#panelRefresh').addEventListener('click', async () => { if (await loadPanel()) toast('Reservas actualizadas.'); });
+
+  /* ================= Ingresar / crear cuenta ================= */
+  const authModal = $('#authModal');
+  const loginForm = $('#loginForm');
+  const regForm = $('#regForm');
+  let pending = null;
+
+  function setAuthTab(tab) {
+    $('#authTabs').querySelectorAll('button').forEach(b => b.classList.toggle('is-active', b.dataset.authTab === tab));
+    loginForm.hidden = tab !== 'login';
+    regForm.hidden = tab !== 'registro';
+    $('#loginErr').hidden = true;
+    $('#regErr').hidden = true;
+  }
+  function openAuth(note, tab) {
+    const intro = $('#authIntro');
+    intro.textContent = note || 'Inicia sesión o crea tu cuenta para reservar y ver tus citas.';
+    intro.classList.toggle('is-need', !!note);
+    setAuthTab(tab || 'login');
+    authModal.classList.add('is-open');
+    authModal.setAttribute('aria-hidden', 'false');
+    syncScroll();
+    closeNav();
+    if (!window.matchMedia('(pointer: coarse)').matches) setTimeout(() => (loginForm.hidden ? $('#rNombre') : $('#lUser')).focus({ preventScroll: true }), 200);
+  }
+  function closeAuth() {
+    authModal.classList.remove('is-open');
+    authModal.setAttribute('aria-hidden', 'true');
+    syncScroll();
+  }
+  $('#authTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setAuthTab(b.dataset.authTab); });
+
+  function afterAuth() {
+    closeAuth();
+    updateNav();
+    const p = pending; pending = null;
+    if (isOwner()) { openPanel(); return; }
+    refreshBadge();
+    if (p && p.type === 'reservar') { openModal(p.service); return; }
+    if (p && p.type === 'retomar') { toast('Listo, ya puedes enviar tu solicitud.'); return; }
+    toast(`¡Hola, ${session.user.nombre}!`);
+  }
+
+  async function submitAuth(form, btn, errEl, path, body) {
+    errEl.hidden = true;
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    const r = await api('POST', path, body);
+    btn.disabled = false;
+    btn.classList.remove('is-loading');
+    if (!r.ok) { errEl.textContent = r.data.error || 'No pudimos continuar. Intenta de nuevo.'; errEl.hidden = false; return; }
+    setSession(r.data.token, r.data.usuario);
+    form.reset();
+    afterAuth();
+  }
+  loginForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const usuario = $('#lUser').value.trim(), password = $('#lPass').value;
+    if (!usuario || !password) { $('#loginErr').textContent = 'Escribe tu correo y tu contraseña.'; $('#loginErr').hidden = false; return; }
+    submitAuth(loginForm, $('#loginBtn'), $('#loginErr'), '/login', { usuario, password });
+  });
+  regForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const nombre = $('#rNombre').value.trim(), email = $('#rEmail').value.trim(), password = $('#rPass').value;
+    const err = $('#regErr');
+    const bad = m => { err.textContent = m; err.hidden = false; };
+    if (nombre.length < 2) return bad('Escribe tu nombre.');
+    if (!/^\S+@\S+\.\S{2,}$/.test(email)) return bad('Escribe un correo válido.');
+    if (password.length < 8) return bad('La contraseña debe tener al menos 8 caracteres.');
+    submitAuth(regForm, $('#regBtn'), err, '/registro', { nombre, email, password });
+  });
+
+  function logout() {
+    badgeSeq++;
+    setSession('', null);
+    closeAgenda(); closePanel(); closeAuth();
+    if (modal.classList.contains('is-open')) closeModal(true);
+    updateNav();
+    toast('Cerraste sesión.');
+  }
+
+  // Reservar exige cuenta
+  function startBooking(service) {
+    if (!session.user) { pending = { type: 'reservar', service }; openAuth('Para reservar, primero inicia sesión o crea tu cuenta.', 'registro'); return; }
+    if (isOwner()) { toast('Estás en el panel del salón: las reservas las hacen las clientas desde su cuenta.'); openPanel(); return; }
+    openModal(service);
+  }
+  function openCitas() {
+    if (!session.user) { openAuth('Inicia sesión para ver tus citas.'); return; }
+    if (isOwner()) openPanel(); else openAgenda();
+  }
+
+  /* ================= Envío del formulario ================= */
+  const fileToDataURL = blob => new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result);
+    fr.onerror = () => reject(fr.error);
+    fr.readAsDataURL(blob);
+  });
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    clearAll();
+
+    if (!isClient()) { closeModal(true); pending = { type: 'retomar' }; openAuth('Tu sesión expiró. Inicia sesión para enviar tu solicitud.'); return; }
+
+    const errs = validate();
+    if (errs.length) {
+      const fields = errs.map(([k, m]) => setError(k, m));
+      const first = fields[0];
+      first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const focusable = first.querySelector('input:not([disabled]):not([type=hidden]), button:not([disabled])');
+      if (focusable) focusable.focus({ preventScroll: true });
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.classList.add('is-loading');
+    const info = collect();
+
+    let fotos;
+    try { fotos = await Promise.all(refs.map(r => fileToDataURL(r.blob))); } catch (_) { fotos = []; }
+    const res = await api('POST', '/reservas', {
+      nombre: info.nombre, servicios: info.servicios, dia_iso: info.diaISO, minutos: info.minutos,
+      forma: info.forma, talla: info.talla, telefono: info.telefono, fotos
+    });
+
+    if (!res.ok) {
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('is-loading');
+      if (res.status === 401) { pending = { type: 'retomar' }; openAuth('Tu sesión expiró. Inicia sesión para enviar tu solicitud.'); return; }
+      toast(res.data.error || 'No pudimos guardar tu solicitud. Intenta de nuevo.');
+      return;
+    }
+
+    info.id = res.data.reserva.id;
+    // Aviso por correo al salón (Netlify Forms). Si falla, la reserva ya está guardada.
+    const data = new FormData(form);
+    data.set('reserva_id', info.id);
+    data.set('nombre', info.nombre);
+    data.set('servicios_texto', info.servicios.join(', '));
+    data.set('dia', info.dia);
+    data.set('dia_iso', info.diaISO);
+    data.set('horarios_texto', horariosTxt(info));
+    data.set('horarios_min', info.minutos.join(','));
+    data.set('telefono_completo', '+' + info.telefono);
+    data.set('whatsapp_confirmacion', waUrl(info.telefono, OWNER_MSG));
+    for (let i = 1; i <= MAX_REFS; i++) {
+      const r = refs[i - 1];
+      if (r) data.set(`referencia_${i}`, r.blob, `referencia-${i}.jpg`);
+      else data.delete(`referencia_${i}`);
+    }
+    fetch('/', { method: 'POST', body: data }).catch(() => {});
+
+    showDone(info, true);
+    resetForm();
+    refreshBadge();
   });
 
   /* ================= Eventos globales ================= */
   document.addEventListener('click', e => {
-    if (e.target.closest('[data-open-agenda]')) { e.preventDefault(); openAgenda(); return; }
+    if (e.target.closest('[data-open-auth]')) { e.preventDefault(); if (session.user) logout(); else openAuth(); return; }
+    if (e.target.closest('[data-open-agenda]')) { e.preventDefault(); openCitas(); return; }
     if (e.target.closest('[data-close-agenda]')) { closeAgenda(); return; }
+    if (e.target.closest('[data-close-auth]')) { closeAuth(); return; }
+    if (e.target.closest('[data-close-panel]')) { closePanel(); return; }
     const opener = e.target.closest('[data-open-modal]');
-    if (opener) { e.preventDefault(); openModal(opener.dataset.service); return; }
+    if (opener) { e.preventDefault(); startBooking(opener.dataset.service); return; }
     if (e.target.closest('[data-close-modal]')) closeModal();
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
       const openDd = ddEls.find(d => d.classList.contains('is-open'));
       if (openDd && modal.classList.contains('is-open')) { closeDD(openDd); return; }
-      if (agendaModal.classList.contains('is-open')) closeAgenda();
+      if (authModal.classList.contains('is-open')) closeAuth();
+      else if (panelModal.classList.contains('is-open')) closePanel();
+      else if (agendaModal.classList.contains('is-open')) closeAgenda();
       else if (modal.classList.contains('is-open')) closeModal();
     }
   });
@@ -1040,5 +1190,8 @@
   renderSlots();
   updateStatus();
   refreshDesignHint();
-  updateBadge();
+  updateNav();
+  if (session.user) {
+    api('GET', '/yo').then(r => { if (r.ok) refreshBadge(); });
+  }
 })();

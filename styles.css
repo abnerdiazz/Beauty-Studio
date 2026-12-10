@@ -711,3 +711,50 @@ fieldset{border:0;min-width:0}
   .btn:hover,.submit:hover{transform:none;translate:0 -2px;scale:1.06}
   .btn:active,.submit:active{scale:.98}
 }
+
+/* ===== Cuentas y panel del salón ===== */
+.auth{width:min(100%,440px)}
+.auth .agenda__tabs{margin:4px 0 22px}
+.auth .field{margin-bottom:16px}
+.auth .field__error{margin:0 0 12px}
+#authIntro.is-need{padding:10px 14px;border-radius:12px;background:#fbf1d6;border:1px solid #ecd9a0;color:#5b4410}
+.nav__links a#navAccount{font-weight:700}
+
+.panel{width:min(100%,640px)}
+.panel__stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0 18px}
+.panel__stats div{padding:12px 10px;border-radius:14px;background:rgba(58,95,46,.08);text-align:center}
+.panel__stats div.is-warn{background:#fbf1d6}
+.panel__stats strong{display:block;font-family:var(--serif);font-weight:500;font-size:2rem;line-height:1;color:var(--green)}
+.panel__stats .is-warn strong{color:#7a5a14}
+.panel__stats span{display:block;margin-top:6px;font-size:.62rem;font-weight:700;color:#5d5f50;line-height:1.3}
+.panel__bar{margin-bottom:6px}
+.panel__lbl{display:block;margin:0 0 6px 4px;font-size:.6rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#7a7c6c}
+.panel__bar .agenda__tabs{margin-bottom:14px}
+.panel__bar .agenda__tabs button{height:36px;font-size:.64rem;line-height:1.15;padding:0 6px}
+.pfilters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.pfilters button{height:32px;padding:0 13px;border:1.5px solid #cfcdb9;border-radius:999px;font-size:.66rem;font-weight:700;color:var(--green-dark);background:transparent;transition:background .2s,color .2s,border-color .2s}
+.pfilters button.is-active{background:var(--green);border-color:var(--green);color:var(--cream)}
+.panel__date{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.panel__date label{font-size:.66rem;font-weight:700;color:var(--ink);white-space:nowrap}
+.panel__date .input{height:38px;padding:0 12px;font-size:.78rem;flex:1;min-width:0}
+.panel__date button{font-size:.66rem;font-weight:700;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.panel__refresh{display:flex;justify-content:flex-end;margin:4px 0 12px}
+.panel__refresh .linklike{text-decoration:underline;text-underline-offset:3px;color:var(--green)}
+.appt__acct{margin-top:6px;font-size:.66rem;color:#7a7c6c;overflow-wrap:anywhere}
+.msgbox{margin-top:16px;display:grid;gap:8px}
+.msgstate{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:9px 12px;border-radius:12px;font-size:.7rem;font-weight:700;text-align:center}
+.msgstate svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.msgstate--ok{background:#e4f0dc;color:var(--green-dark)}
+.msgstate--pend{background:#f7ecd0;color:#7a5a14}
+.msgstate button{font-size:.64rem;font-weight:700;text-decoration:underline;text-underline-offset:3px;color:inherit;opacity:.85}
+.appt--sent{opacity:.92}
+.appt--pend{border-left:4px solid var(--gold)}
+.appt__more{margin-top:10px}
+.appt__photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.appt__photos a{display:block;width:72px;height:72px;border-radius:12px;overflow:hidden;border:1.5px solid #e3e1d1}
+.appt__photos img{width:100%;height:100%;object-fit:cover;display:block}
+.linkbtn{font-size:.68rem;font-weight:700;color:var(--green);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:480px){
+  .panel__bar .agenda__tabs{flex-wrap:wrap;border-radius:18px}
+  .panel__bar .agenda__tabs button{flex:1 1 30%}
+}
