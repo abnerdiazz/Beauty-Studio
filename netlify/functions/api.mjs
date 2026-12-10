@@ -39,7 +39,8 @@ const db = {
 /* Configuración y reglas del negocio                                    */
 /* ------------------------------------------------------------------ */
 const env = k => process.env[k] || '';
-const OWNER_USER = () => (env('AGENDA_USER') || 'duena').trim().toLowerCase();
+const plain = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase(); // «Dueña» = «duena»
+const OWNER_USER = () => plain(env('AGENDA_USER') || 'duena');
 const OWNER_PASS = () => env('AGENDA_PASSWORD');
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const secret = () => env('SESSION_SECRET') || sha(`${OWNER_PASS()}|${env('AGENDA_API_TOKEN')}|bs-session-v2`);
@@ -159,7 +160,7 @@ async function login(body, ctx) {
   }
   const wrong = async () => { await addFailure(idKey); await addFailure(ipKey); return fail(401, 'Correo o contraseña incorrectos.'); };
 
-  if (usuario === OWNER_USER()) {
+  if (plain(usuario) === OWNER_USER()) {
     if (!OWNER_PASS()) return fail(503, 'El acceso del salón no está configurado (falta AGENDA_PASSWORD en Netlify).');
     if (!safeEqual(password, OWNER_PASS())) return wrong();
     await clearFailures(idKey);
