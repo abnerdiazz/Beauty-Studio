@@ -838,3 +838,6 @@ fieldset{border:0;min-width:0}
 .appt__actions[hidden],.tempbox[hidden],.panel__item[hidden]{display:none}
 #loginForm .modal__again{display:block;margin:14px auto 0;text-align:center}
 .img-salon,.img-exp{background-position:center 72%}
+@media (max-width:900px){
+  .hero__content::before{inset:-26% -20% -12% -20%}
+}
