@@ -28,6 +28,11 @@ async function open(name) {
 const db = {
   async get(name, key) { return (await open(name)).get(key, { type: 'json' }); },
   async set(name, key, value) { return (await open(name)).setJSON(key, value); },
+  // Crea la llave solo si no existe (operación atómica). Devuelve true si la creó.
+  async claim(name, key, value) {
+    const r = await (await open(name)).setJSON(key, value, { onlyIfNew: true });
+    return !r || r.modified !== false;
+  },
   async del(name, key) { return (await open(name)).delete(key); },
   async keys(name, prefix) {
     const r = await (await open(name)).list(prefix ? { prefix } : undefined);
@@ -258,12 +263,81 @@ const sanitizeReserva = r => ({
   mensaje: r.mensaje || null
 });
 
+/* ------------------------------------------------------------------ */
+/* Turnos (disponibilidad en tiempo real)                               */
+/* Cada horario ocupado es una llave «día/minutos» que se crea de forma */
+/* atómica: si dos clientas eligen el mismo a la vez, solo una lo gana.  */
+/* ------------------------------------------------------------------ */
+const turnoKey = (dia, m) => `${dia}/${m}`;
+
+async function migrarTurnos() {
+  if (await db.get('meta', 'turnos-v1')) return;
+  const keys = await db.keys('reservas');
+  for (const k of keys) {
+    const r = await db.get('reservas', k);
+    if (!r || r.cancelada) continue;
+    for (const m of r.minutos || []) await db.claim('turnos', turnoKey(r.diaISO, m), { id: r.id });
+  }
+  await db.set('meta', 'turnos-v1', { en: new Date().toISOString() });
+}
+
+async function ocupadosDelDia(dia) {
+  await migrarTurnos();
+  const keys = await db.keys('turnos', dia + '/');
+  return keys.map(k => Number(k.split('/')[1])).filter(m => SLOTS.has(m)).sort((a, b) => a - b);
+}
+
+async function disponibilidad(url) {
+  const dia = clean(url.searchParams.get('dia'), 10);
+  const hoy = limaToday();
+  if (!validISO(dia) || dia < addDaysISO(hoy, -1) || dia > addDaysISO(hoy, 120)) return fail(400, 'Día no válido.');
+  return json(200, { dia, ocupados: await ocupadosDelDia(dia) });
+}
+
+// Intenta apropiarse de todos los horarios; si alguno ya es de otra, deshace y devuelve cuáles.
+async function tomarTurnos(dia, minutos, id) {
+  await migrarTurnos();
+  const tomados = [], ocupados = [];
+  for (const m of minutos) {
+    const k = turnoKey(dia, m);
+    let ok = await db.claim('turnos', k, { id });
+    if (!ok) {
+      // ¿La dueña de ese turno canceló o ya no existe? Entonces se libera y se reintenta.
+      const h = await db.get('turnos', k);
+      const r = h && h.id ? await db.get('reservas', keyOf(h.id)) : null;
+      if (!r || r.cancelada || !(r.minutos || []).includes(m) || r.diaISO !== dia) {
+        await db.del('turnos', k);
+        ok = await db.claim('turnos', k, { id });
+      }
+    }
+    if (ok) tomados.push(m); else ocupados.push(m);
+  }
+  if (ocupados.length) {
+    for (const m of tomados) await db.del('turnos', turnoKey(dia, m));
+    return { ocupados };
+  }
+  return { ok: true };
+}
+
+async function liberarTurnos(r) {
+  for (const m of r.minutos || []) {
+    const k = turnoKey(r.diaISO, m);
+    const h = await db.get('turnos', k);
+    if (h && h.id === r.id) await db.del('turnos', k);
+  }
+}
+
 async function crearReserva(sess, body) {
   const v = validarReserva(body);
   if (v.error) return fail(400, v.error);
   const propias = await db.keys('reservas', sess.sub + '/');
   if (propias.length >= MAX_RESERVAS_POR_CLIENTA) return fail(429, 'Llegaste al máximo de reservas guardadas. Cancela alguna o escríbenos por WhatsApp.');
   const id = `${sess.sub}_${rid(6)}`;
+  const t = await tomarTurnos(v.value.diaISO, v.value.minutos, id);
+  if (t.ocupados) {
+    const lista = t.ocupados.map(m => `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')} ${m >= 720 ? 'p. m.' : 'a. m.'}`).join(', ');
+    return json(409, { error: `Ese horario ya fue tomado por otra clienta (${lista}). Elige otro, por favor.`, ocupados: t.ocupados });
+  }
   const r = {
     id, uid: sess.sub, cuenta: { nombre: sess.nombre, email: sess.email },
     nombre: v.value.nombre, servicios: v.value.servicios, diaISO: v.value.diaISO, minutos: v.value.minutos,
@@ -271,7 +345,12 @@ async function crearReserva(sess, body) {
     creada: new Date().toISOString(), cancelada: false, mensaje: null
   };
   for (let i = 0; i < v.value.fotos.length; i++) await db.set('fotos', `${id}/${i + 1}`, v.value.fotos[i]);
-  await db.set('reservas', keyOf(id), r);
+  try {
+    await db.set('reservas', keyOf(id), r);
+  } catch (e) {
+    await liberarTurnos(r);
+    throw e;
+  }
   return json(201, { reserva: sanitizeReserva(r) });
 }
 
@@ -308,6 +387,7 @@ async function cancelar(sess, id) {
   r.canceladaPor = sess.rol === 'duena' ? 'salon' : 'clienta';
   r.canceladaEn = new Date().toISOString();
   await db.set('reservas', keyOf(id), r);
+  await liberarTurnos(r);
   return json(200, { reserva: sanitizeReserva(r) });
 }
 
@@ -349,6 +429,8 @@ export default async function handler(req, context = {}) {
 
     if (method === 'POST' && a === 'registro') return registro(body, context);
     if (method === 'POST' && a === 'login') return login(body, context);
+
+    if (method === 'GET' && a === 'disponibilidad') return disponibilidad(url);
 
     const sess = readToken(req);
     if (!sess) return fail(401, 'Tu sesión expiró. Inicia sesión de nuevo.');

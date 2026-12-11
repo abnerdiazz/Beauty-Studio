@@ -57,3 +57,16 @@ QUÉ INCLUYE
    - WhatsApp del salón: https://wa.me/51939679301 (cámbialo en script.js: SALON_WA, e index.html).
    - Íconos y vista previa al compartir: carpeta icons/ y manifest.json.
    - Para cambiar el mensaje que se envía a las clientas: script.js, constante OWNER_MSG.
+
+==============================================
+HORARIOS OCUPADOS (disponibilidad en vivo)
+==============================================
+- Cuando una clienta reserva, esos horarios quedan bloqueados para todas
+  las demás en ese día (aparecen tachados con la etiqueta "Ocupado").
+- La página se actualiza sola cada 10 segundos mientras alguien está
+  reservando. Si dos personas eligen el mismo horario al mismo tiempo,
+  solo la primera lo consigue; a la otra se le avisa que elija otro.
+- Si una cita se cancela (la clienta o la dueña), el horario se libera
+  de inmediato y vuelve a estar disponible.
+- Las citas que ya existían antes de esta actualización también se
+  bloquean automáticamente la primera vez que alguien consulta.

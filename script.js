@@ -161,6 +161,8 @@
   let selectedDate = null;
   const selectedSlots = new Set();
   const refs = [];
+  let taken = new Set();      // horarios ocupados del día elegido (los marca el servidor)
+  let availTimer = null;
 
   const selectedServices = () => serviceBoxes.filter(b => b.checked).map(b => b.value);
 
@@ -223,9 +225,41 @@
     clearError('dia');
     closeDD(ddOf('dia'));
     renderCalendar();
+    taken = new Set();
     renderSlots();
     updateStatus();
+    refreshAvailability();
   }
+
+  /* ================= Disponibilidad en vivo ================= */
+  // Pregunta al servidor qué horarios del día ya están tomados y los bloquea.
+  async function refreshAvailability(announce) {
+    if (!selectedDate) return;
+    const dia = iso(selectedDate);
+    let res;
+    try { res = await fetch('/api/disponibilidad?dia=' + dia, { cache: 'no-store' }); } catch (_) { return; }
+    if (!res.ok || !selectedDate || iso(selectedDate) !== dia) return;
+    let data; try { data = await res.json(); } catch (_) { return; }
+    applyTaken(data.ocupados || [], announce !== false);
+  }
+  function applyTaken(list, announce) {
+    const next = new Set(list.map(Number));
+    const lost = [...selectedSlots].filter(m => next.has(m));
+    const changed = next.size !== taken.size || [...next].some(m => !taken.has(m));
+    taken = next;
+    if (lost.length) {
+      lost.forEach(m => selectedSlots.delete(m));
+      if (announce) toast(`${lost.length === 1 ? 'El horario ' + fmtTime(lost[0]) + ' acaba' : 'Algunos horarios acaban'} de ser tomado${lost.length === 1 ? '' : 's'} por otra clienta. Elige otro, por favor.`);
+    }
+    if (changed || lost.length) { renderSlots(); updateStatus(); }
+  }
+  function startAvailPolling() {
+    stopAvailPolling();
+    refreshAvailability(true);
+    availTimer = setInterval(() => { if (!document.hidden) refreshAvailability(true); }, 10000);
+  }
+  function stopAvailPolling() { if (availTimer) { clearInterval(availTimer); availTimer = null; } }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && modal.classList.contains('is-open')) refreshAvailability(true); });
 
   /* ================= Horarios ================= */
   function renderSlots() {
@@ -251,14 +285,16 @@
 
       g.slots.forEach(s => {
         const past = isToday && s.m < limit;
-        if (past) selectedSlots.delete(s.m);
+        const busy = taken.has(s.m);
+        if (past || busy) selectedSlots.delete(s.m);
 
         const label = document.createElement('label');
         label.className = 'chip' + (s.special ? ' chip--special' : '');
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.value = String(s.m);
-        input.disabled = !selectedDate || past;
+        input.disabled = !selectedDate || past || busy;
+        if (busy) label.classList.add('is-taken');
         input.checked = selectedSlots.has(s.m);
         input.addEventListener('change', () => {
           if (input.checked) selectedSlots.add(s.m); else selectedSlots.delete(s.m);
@@ -266,7 +302,12 @@
         });
         const span = document.createElement('span');
         span.textContent = fmtTime(s.m);
-        if (s.special) {
+        if (busy) {
+          const tag = document.createElement('i');
+          tag.className = 'chip__tag chip__tag--taken';
+          tag.textContent = 'Ocupado';
+          span.append(tag);
+        } else if (s.special) {
           const tag = document.createElement('i');
           tag.className = 'chip__tag';
           tag.textContent = 'Especial';
@@ -464,12 +505,14 @@
     modal.setAttribute('aria-hidden', 'false');
     syncScroll();
     closeNav();
+    startAvailPolling();
     if (!window.matchMedia('(pointer: coarse)').matches) {
       setTimeout(() => fNombre.focus({ preventScroll: true }), 250);
     }
   }
 
   function closeModal(skipFocus) {
+    stopAvailPolling();
     modal.classList.remove('is-open');
     modal.setAttribute('aria-hidden', 'true');
     syncScroll();
@@ -480,6 +523,7 @@
     form.reset();
     selectedDate = null;
     selectedSlots.clear();
+    taken = new Set();
     refs.splice(0).forEach(r => URL.revokeObjectURL(r.url));
     refNote.textContent = '';
     calPicked.textContent = '';
@@ -1275,6 +1319,13 @@
       submitBtn.disabled = false;
       submitBtn.classList.remove('is-loading');
       if (res.status === 401) { pending = { type: 'retomar' }; openAuth('Tu sesión expiró. Inicia sesión para enviar tu solicitud.'); return; }
+      if (res.status === 409) {
+        applyTaken([...taken, ...(res.data.ocupados || [])], false);
+        refreshAvailability(false);
+        const f = setError('horarios', res.data.error || 'Ese horario ya fue tomado. Elige otro.');
+        if (f) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
       toast(res.data.error || 'No pudimos guardar tu solicitud. Intenta de nuevo.');
       return;
     }

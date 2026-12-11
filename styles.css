@@ -841,3 +841,7 @@ fieldset{border:0;min-width:0}
 @media (max-width:900px){
   .hero__content::before{inset:-26% -20% -12% -20%}
 }
+
+/* Horarios ocupados */
+.chip.is-taken input:disabled+span{opacity:.55;text-decoration:line-through;background:#ece9dc;color:#7a7766}
+.chip__tag--taken{background:#7a2f2f;color:#fff;text-decoration:none;display:inline-block}
