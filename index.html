@@ -99,10 +99,11 @@
   <!-- HERO -->
   <section class="hero" id="inicio">
     <div class="hero__content">
-      <p class="hero__eyebrow">BEAUTY · NAILS · CARE</p>
+      <p class="hero__eyebrow">BEAUTY · NAILS · ART</p>
       <h1 class="hero__title">BEAUTY STUDIO</h1>
       <p class="hero__sub">NAIL ART &amp; BEAUTY EXPERIENCE</p>
       <p class="hero__tag">Belleza en cada detalle, arte en cada uña</p>
+      <p class="hero__welcome">Bienvenida a nuestro pequeño universo de belleza.</p>
       <button class="btn btn--cream" data-open-modal>
         Reservar cita <svg class="ico"><use href="#i-arrow"/></svg>
       </button>
@@ -393,6 +394,7 @@
     <p class="agenda__empty" id="agendaEmpty" hidden></p>
 
     <button type="button" class="act act--wide" id="agendaAgain">Volver a reservar</button>
+    <div class="agenda__foot"><button type="button" class="linklike" id="agendaPw"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock"/></svg><span>Cambiar mi contraseña</span></button></div>
 
   </div>
 </div>
@@ -425,6 +427,24 @@
       <p class="field__error" id="loginErr" role="alert" hidden></p>
       <button class="submit" type="submit" id="loginBtn">
         <span class="submit__text">Iniciar sesión</span>
+        <span class="submit__dot"><svg class="ico"><use href="#i-arrow"/></svg></span>
+      </button>
+      <a class="modal__again" id="forgotLink" href="https://wa.me/51939679301" target="_blank" rel="noopener">¿Olvidaste tu contraseña? Escríbenos por WhatsApp</a>
+    </form>
+
+
+    <form id="pwForm" novalidate hidden>
+      <div class="field">
+        <label class="label" for="pActual">Contraseña actual</label>
+        <input class="input" type="password" id="pActual" autocomplete="current-password" placeholder="La que usas ahora (o la temporal)">
+      </div>
+      <div class="field">
+        <label class="label" for="pNueva">Contraseña nueva <em>mínimo 8 caracteres</em></label>
+        <input class="input" type="password" id="pNueva" autocomplete="new-password" placeholder="Crea tu contraseña">
+      </div>
+      <p class="field__error" id="pwErr" role="alert" hidden></p>
+      <button class="submit" type="submit" id="pwBtn">
+        <span class="submit__text">Guardar contraseña</span>
         <span class="submit__dot"><svg class="ico"><use href="#i-arrow"/></svg></span>
       </button>
     </form>
@@ -466,6 +486,12 @@
       </div>
     </header>
 
+    <div class="agenda__tabs" id="panelTabs">
+      <button type="button" class="is-active" data-ptab="reservas">Reservas</button>
+      <button type="button" data-ptab="cuentas">Cuentas de clientas</button>
+    </div>
+
+    <div id="viewReservas">
     <div class="panel__stats">
       <div><strong id="stTotal">0</strong><span>Reservas activas</span></div>
       <div class="is-warn"><strong id="stPend">0</strong><span>Sin mensaje</span></div>
@@ -498,6 +524,17 @@
     <div class="panel__refresh"><button type="button" class="linklike" id="panelRefresh">Actualizar</button></div>
     <div id="panelList"></div>
     <p class="agenda__empty" id="panelEmpty" hidden></p>
+    </div>
+
+    <div id="viewCuentas" hidden>
+      <p class="modal__intro panel__help">Si una clienta olvidó su contraseña, restablécela aquí: se crea una <strong>contraseña temporal</strong> que le envías por WhatsApp. Al entrar, el sistema le pide crear la suya.</p>
+      <div class="panel__date">
+        <label for="cuentaBuscar">Buscar</label>
+        <input class="input" type="search" id="cuentaBuscar" placeholder="Nombre o correo" autocomplete="off">
+      </div>
+      <div id="cuentasList"></div>
+      <p class="agenda__empty" id="cuentasEmpty" hidden></p>
+    </div>
   </div>
 </div>
 

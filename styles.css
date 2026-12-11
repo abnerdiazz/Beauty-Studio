@@ -786,3 +786,53 @@ fieldset{border:0;min-width:0}
   .nav__brand{font-size:.92rem;letter-spacing:.05em}
   .nav__user{max-width:112px}
 }
+
+/* ===== Rediseño según plantilla de Canva ===== */
+/* Portada: foto del salón, texto oscuro sobre un velo claro para que se lea bien */
+.hero{
+  color:var(--ink);
+  background:url('images/hero.jpg') center 47%/cover no-repeat,#cfc6b0;
+}
+.hero::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:26%;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(28,38,24,.55));
+}
+.hero__content{position:relative;isolation:isolate;z-index:1}
+.hero__content::before{
+  content:"";position:absolute;z-index:-1;inset:-16% -34% -14% -34%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(247,245,232,.9) 0%,rgba(247,245,232,.8) 45%,rgba(247,245,232,.4) 72%,rgba(247,245,232,0) 100%);
+}
+.hero__eyebrow,.hero__sub{color:var(--green-dark);font-weight:700}
+.hero__title{color:#1f2b1a;font-weight:600}
+.hero__tag{color:#2e3929;font-weight:600}
+.hero__welcome{font-size:.74rem;font-weight:700;color:var(--green-dark);margin:0 0 1.5em}
+.hero .btn--cream{background:var(--green-dark);color:var(--cream)}
+.hero .btn--cream:hover{background:var(--green)}
+.hero__foot{z-index:1;color:#f4f1e4;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+@media (max-width:900px){
+  .hero__content::before{inset:-14% -18% -12% -18%}
+  .hero__welcome{font-size:.8rem}
+}
+
+/* Final: mano con la revista */
+.cta{
+  background:
+    linear-gradient(180deg,rgba(38,54,32,.38),rgba(38,54,32,.52)),
+    url('images/cta.jpg') center 30%/cover no-repeat,#5d6b4e;
+}
+.cta__title,.cta__sub{text-shadow:0 2px 18px rgba(20,30,16,.55)}
+
+/* Galería: títulos y descripciones alineados en las 3 tarjetas */
+.row--pedicure .row__text .title{padding-top:1.12em}  /* PEDICURE baja una línea: queda alineado con los otros dos títulos */
+@media (max-width:480px){
+  .hero__title{letter-spacing:.09em;font-size:clamp(1.9rem,9vw,2.4rem)}
+}
+
+/* ===== Cuentas y contraseña temporal ===== */
+.panel__help{margin:4px 0 14px}
+.tempbox{margin-top:14px;padding:14px;border-radius:14px;background:#e4f0dc;display:grid;gap:10px;text-align:center}
+.tempbox__t{font-size:.7rem;font-weight:700;color:var(--green-dark)}
+.tempbox__code{display:block;padding:12px;border-radius:12px;background:#fff;border:1.5px dashed var(--green);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.25rem;font-weight:700;letter-spacing:.12em;color:var(--ink);user-select:all;overflow-wrap:anywhere}
+#authTabs[hidden]{display:none}
+.appt__actions[hidden],.tempbox[hidden],.panel__item[hidden]{display:none}
+#loginForm .modal__again{display:block;margin:14px auto 0;text-align:center}

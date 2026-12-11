@@ -35,9 +35,15 @@ QUÉ INCLUYE
 
 4) CLIENTAS
    - Sin cuenta no se puede reservar: "Reservar" pide iniciar sesión o crear cuenta.
-   - Las contraseñas se guardan cifradas. No hay "olvidé mi contraseña": si una clienta la olvida,
-     puede crear otra cuenta con otro correo (o se le puede dar soporte desde Netlify).
-   - "Mis citas": ve y cancela sus propias citas.
+   - Las contraseñas se guardan cifradas (nadie, ni la dueña, puede verlas).
+   - "Mis citas": ve y cancela sus propias citas, y puede "Cambiar mi contraseña".
+
+   SI UNA CLIENTA OLVIDA SU CONTRASEÑA
+   En "Iniciar sesión", el enlace "¿Olvidaste tu contraseña? Escríbenos por WhatsApp" abre un mensaje al salón.
+   La dueña entra al panel > pestaña "Cuentas de clientas" > busca a la clienta > "Restablecer contraseña".
+   Se crea una contraseña TEMPORAL (se muestra una sola vez). Se envía por WhatsApp con un botón
+   (si la clienta tiene reservas) o se copia. La clienta entra con su correo y la temporal, y el sistema le pide
+   crear la suya. La contraseña anterior y las sesiones abiertas dejan de funcionar al restablecer.
 
 5) CORREOS DE AVISO
    Cada reserva y cancelación sigue llegando también por Netlify Forms (formularios "reserva" y "cancelacion").

@@ -106,7 +106,7 @@ function readToken(req) {
   } catch (_) { return null; }
 }
 const issue = user => sign({
-  sub: user.id, rol: user.rol, nombre: user.nombre, email: user.email || '',
+  sub: user.id, rol: user.rol, nombre: user.nombre, email: user.email || '', v: user.ver || 0,
   exp: Date.now() + (user.rol === 'duena' ? 12 : 24 * 30) * 3600e3
 });
 const publicUser = u => ({ id: u.id, nombre: u.nombre, email: u.email || '', rol: u.rol });
@@ -172,7 +172,43 @@ async function login(body, ctx) {
   if (!user) { hashPassword(password); return wrong(); } // tiempo parecido exista o no la cuenta
   if (!checkPassword(password, user)) return wrong();
   await clearFailures(idKey);
+  return json(200, { token: issue(user), usuario: publicUser(user), debeCambiar: !!user.debeCambiar });
+}
+
+/* Cambiar la propia contraseña (clienta con sesión) */
+async function cambiarClave(sess, body) {
+  const actual = String(body.actual || ''), nueva = String(body.nueva || '');
+  if (nueva.length < 8 || nueva.length > 100) return fail(400, 'La contraseña nueva debe tener entre 8 y 100 caracteres.');
+  if (nueva === actual) return fail(400, 'La contraseña nueva debe ser distinta de la actual.');
+  const idKey = 'id-login-' + sha(String(sess.email)).slice(0, 24);
+  if ((await lockState(idKey, 8)).locked) return fail(429, 'Demasiados intentos fallidos. Espera unos minutos y vuelve a intentar.');
+  const user = await db.get('usuarios', 'email:' + sess.email);
+  if (!user) return fail(401, 'Tu sesión expiró. Inicia sesión de nuevo.');
+  if (!checkPassword(actual, user)) { await addFailure(idKey); return fail(400, 'La contraseña actual no es correcta.'); }
+  await clearFailures(idKey);
+  Object.assign(user, hashPassword(nueva), { debeCambiar: false, ver: (user.ver || 0) + 1 });
+  await db.set('usuarios', 'email:' + sess.email, user);
   return json(200, { token: issue(user), usuario: publicUser(user) });
+}
+
+/* Panel de la dueña: cuentas y restablecimiento */
+async function listarCuentas() {
+  const keys = await db.keys('usuarios');
+  const us = (await Promise.all(keys.map(k => db.get('usuarios', k)))).filter(Boolean);
+  us.sort((a, b) => String(b.creada).localeCompare(String(a.creada)));
+  return json(200, { cuentas: us.map(u => ({ id: u.id, nombre: u.nombre, email: u.email, creada: u.creada, debeCambiar: !!u.debeCambiar })) });
+}
+const TEMP_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; // sin letras que se confunden (0 O l 1 I)
+const tempPassword = () => Array.from({ length: 10 }, () => TEMP_ALPHABET[crypto.randomInt(TEMP_ALPHABET.length)]).join('');
+async function restablecer(body) {
+  const email = clean(body.email, 120).toLowerCase();
+  const user = email ? await db.get('usuarios', 'email:' + email) : null;
+  if (!user) return fail(404, 'No encontramos esa cuenta.');
+  const temporal = tempPassword();
+  Object.assign(user, hashPassword(temporal), { debeCambiar: true, ver: (user.ver || 0) + 1 });
+  await db.set('usuarios', 'email:' + email, user);
+  await clearFailures('id-login-' + sha(email).slice(0, 24));
+  return json(200, { temporal, cuenta: { nombre: user.nombre, email: user.email } });
 }
 
 /* ------------------------------------------------------------------ */
@@ -317,6 +353,15 @@ export default async function handler(req, context = {}) {
     const sess = readToken(req);
     if (!sess) return fail(401, 'Tu sesión expiró. Inicia sesión de nuevo.');
 
+    if (sess.rol === 'cliente') {
+      const u = await db.get('usuarios', 'email:' + sess.email);
+      if (!u || (u.ver || 0) !== (sess.v || 0)) return fail(401, 'Tu sesión expiró. Inicia sesión de nuevo.');
+    }
+
+    if (method === 'POST' && a === 'cambiar-clave') {
+      if (sess.rol !== 'cliente') return fail(403, 'Solo las clientas tienen contraseña propia.');
+      return cambiarClave(sess, body);
+    }
     if (method === 'GET' && a === 'yo') return json(200, { usuario: { id: sess.sub, nombre: sess.nombre, email: sess.email, rol: sess.rol } });
 
     if (a === 'reservas') {
@@ -332,6 +377,8 @@ export default async function handler(req, context = {}) {
     if (a === 'admin') {
       if (sess.rol !== 'duena') return fail(403, 'Acceso solo para la dueña del salón.');
       if (method === 'GET' && b === 'reservas' && !c) return listarTodas();
+      if (method === 'GET' && b === 'cuentas' && !c) return listarCuentas();
+      if (method === 'POST' && b === 'cuentas' && c === 'restablecer') return restablecer(body);
       if (method === 'POST' && b === 'reservas' && c && d === 'mensaje') return marcarMensaje(sess, c, body.enviado !== false);
     }
 

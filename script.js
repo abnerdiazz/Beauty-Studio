@@ -1039,25 +1039,30 @@
   const authModal = $('#authModal');
   const loginForm = $('#loginForm');
   const regForm = $('#regForm');
+  const pwForm = $('#pwForm');
   let pending = null;
 
   function setAuthTab(tab) {
     $('#authTabs').querySelectorAll('button').forEach(b => b.classList.toggle('is-active', b.dataset.authTab === tab));
     loginForm.hidden = tab !== 'login';
     regForm.hidden = tab !== 'registro';
+    pwForm.hidden = tab !== 'clave';
+    $('#authTabs').hidden = tab === 'clave';
+    $('#authTitle').textContent = tab === 'clave' ? 'Cambiar contraseña' : 'Tu cuenta';
     $('#loginErr').hidden = true;
     $('#regErr').hidden = true;
+    $('#pwErr').hidden = true;
   }
   function openAuth(note, tab) {
     const intro = $('#authIntro');
-    intro.textContent = note || 'Inicia sesión o crea tu cuenta para reservar y ver tus citas.';
+    intro.textContent = note || (tab === 'clave' ? 'Escribe tu contraseña actual y la nueva.' : 'Inicia sesión o crea tu cuenta para reservar y ver tus citas.');
     intro.classList.toggle('is-need', !!note);
     setAuthTab(tab || 'login');
     authModal.classList.add('is-open');
     authModal.setAttribute('aria-hidden', 'false');
     syncScroll();
     closeNav();
-    if (!window.matchMedia('(pointer: coarse)').matches) setTimeout(() => (loginForm.hidden ? $('#rNombre') : $('#lUser')).focus({ preventScroll: true }), 200);
+    if (!window.matchMedia('(pointer: coarse)').matches) setTimeout(() => (!pwForm.hidden ? $('#pActual') : loginForm.hidden ? $('#rNombre') : $('#lUser')).focus({ preventScroll: true }), 200);
   }
   function closeAuth() {
     authModal.classList.remove('is-open');
@@ -1087,6 +1092,11 @@
     if (!r.ok) { errEl.textContent = r.data.error || 'No pudimos continuar. Intenta de nuevo.'; errEl.hidden = false; return; }
     setSession(r.data.token, r.data.usuario);
     form.reset();
+    if (r.data.debeCambiar) {
+      updateNav();
+      openAuth('Entraste con una contraseña temporal. Crea tu propia contraseña para continuar.', 'clave');
+      return;
+    }
     afterAuth();
   }
   loginForm.addEventListener('submit', e => {
@@ -1104,6 +1114,106 @@
     if (!/^\S+@\S+\.\S{2,}$/.test(email)) return bad('Escribe un correo válido.');
     if (password.length < 8) return bad('La contraseña debe tener al menos 8 caracteres.');
     submitAuth(regForm, $('#regBtn'), err, '/registro', { nombre, email, password });
+  });
+
+  pwForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const actual = $('#pActual').value, nueva = $('#pNueva').value;
+    const err = $('#pwErr');
+    const bad = m => { err.textContent = m; err.hidden = false; };
+    err.hidden = true;
+    if (!actual) return bad('Escribe tu contraseña actual.');
+    if (nueva.length < 8) return bad('La contraseña nueva debe tener al menos 8 caracteres.');
+    $('#pwBtn').disabled = true;
+    const r = await api('POST', '/cambiar-clave', { actual, nueva });
+    $('#pwBtn').disabled = false;
+    if (!r.ok) return bad(r.data.error || 'No pudimos cambiar la contraseña.');
+    setSession(r.data.token, r.data.usuario);
+    pwForm.reset();
+    updateNav();
+    if (pending) { afterAuth(); toast('Contraseña guardada.'); }
+    else { closeAuth(); toast('Contraseña actualizada.'); }
+  });
+  $('#agendaPw').addEventListener('click', () => openAuth(null, 'clave'));
+
+  /* ---------- Cuentas de clientas (panel de la dueña) ---------- */
+  const cuentas = { items: [], q: '', loaded: false };
+  const TEMP_MSG = (nombre, temporal) => `Hola, ${nombre} ♡\nTu contraseña temporal de ${STUDIO} es: ${temporal}\nEntra con tu correo y esa contraseña; el sistema te pedirá crear la tuya. 💕`;
+  const phoneForEmail = email => {
+    const m = panel.items.map(normalize).filter(r => r.telefono && r.cuenta && String(r.cuenta.email).toLowerCase() === String(email).toLowerCase()).sort((a, b) => b.creada.localeCompare(a.creada));
+    return m.length ? m[0].telefono : '';
+  };
+
+  function cuentaCard(c) {
+    const card = el('article', 'appt');
+    const top = el('div', 'appt__top');
+    top.append(el('h5', 'appt__name', c.nombre));
+    if (c.debeCambiar) top.append(el('span', 'status status--pending', 'Clave temporal'));
+    card.append(top, el('p', 'appt__acct', c.email));
+    if (c.creada) card.append(el('p', 'appt__acct', `Cuenta creada el ${stamp(c.creada)}`));
+    const result = el('div', 'tempbox');
+    result.hidden = true;
+    const act = el('div', 'appt__actions');
+    act.append(cancelControl('Restablecer contraseña', `¿Crear una contraseña temporal para ${c.nombre}? La contraseña actual dejará de funcionar y se cerrará su sesión.`, async () => {
+      const res = await api('POST', '/admin/cuentas/restablecer', { email: c.email });
+      if (!res.ok) { toast(res.data.error || 'No se pudo restablecer.'); return false; }
+      const temporal = res.data.temporal;
+      c.debeCambiar = true;
+      result.textContent = '';
+      result.append(el('p', 'tempbox__t', 'Contraseña temporal (solo se muestra ahora):'), el('code', 'tempbox__code', temporal));
+      const row = el('div', 'appt__actions');
+      const copy = el('button', 'act', 'Copiar contraseña');
+      copy.type = 'button';
+      copy.addEventListener('click', async () => { toast((await copyText(temporal)) ? 'Contraseña copiada.' : 'No se pudo copiar; anótala.'); });
+      row.append(copy);
+      const tel = phoneForEmail(c.email);
+      if (tel) row.append(action('act act--fill', 'i-send', 'Enviar por WhatsApp', waUrl(tel, TEMP_MSG(c.nombre, temporal))));
+      else result.append(el('p', 'appt__acct', 'Esta cuenta aún no tiene reservas, así que no tengo su número. Copia la contraseña y envíasela por el medio que uses con ella.'));
+      result.append(row);
+      result.hidden = false;
+      act.hidden = true;
+      toast('Contraseña temporal creada.');
+      return true;
+    }));
+    card.append(act, result);
+    return card;
+  }
+
+  function renderCuentas() {
+    const q = cuentas.q.trim().toLowerCase();
+    const list = cuentas.items.filter(c => !q || c.nombre.toLowerCase().includes(q) || c.email.toLowerCase().includes(q));
+    const box = $('#cuentasList');
+    box.textContent = '';
+    list.forEach(c => { const w = el('div', 'panel__item'); w.append(cuentaCard(c)); box.append(w); });
+    const empty = $('#cuentasEmpty');
+    empty.hidden = list.length > 0 || !cuentas.loaded;
+    if (!list.length) empty.textContent = cuentas.items.length ? 'No hay cuentas con esa búsqueda.' : 'Todavía no hay cuentas de clientas.';
+  }
+  async function loadCuentas() {
+    const r = await api('GET', '/admin/cuentas');
+    if (!r.ok) {
+      $('#cuentasEmpty').hidden = false;
+      $('#cuentasEmpty').textContent = r.data.error || 'No pudimos cargar las cuentas.';
+      return;
+    }
+    cuentas.items = r.data.cuentas; cuentas.loaded = true;
+    renderCuentas();
+  }
+  $('#panelTabs').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const t = b.dataset.ptab;
+    $('#panelTabs').querySelectorAll('button').forEach(x => x.classList.toggle('is-active', x === b));
+    $('#viewReservas').hidden = t !== 'reservas';
+    $('#viewCuentas').hidden = t !== 'cuentas';
+    if (t === 'cuentas') { cuentas.loaded = false; $('#cuentasEmpty').hidden = false; $('#cuentasEmpty').textContent = 'Cargando cuentas…'; loadCuentas(); }
+  });
+  $('#cuentaBuscar').addEventListener('input', e => { cuentas.q = e.target.value; renderCuentas(); });
+
+  // Contraseña olvidada: la clienta escribe al salón y la dueña la restablece desde el panel
+  $('#forgotLink').addEventListener('click', () => {
+    const typed = $('#lUser').value.trim();
+    const who = /@/.test(typed) ? ` Mi correo es ${typed}.` : '';
+    $('#forgotLink').href = salonUrl(`Hola, olvidé la contraseña de mi cuenta en ${STUDIO}.${who} ¿Me ayudas a restablecerla? Gracias 💕`);
   });
 
   function logout() {
