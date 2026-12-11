@@ -214,6 +214,7 @@ section[id]{scroll-margin-top:0}
 .img-pedicure{background-image:url('images/pedicure.jpg'),linear-gradient(160deg,#d8c7b6,#1c1c1c)}
 .img-gel{background-image:url('images/gel.jpg'),linear-gradient(160deg,#6f8a5b,#2b4a1f)}
 .img-salon{background-image:url('images/salon.jpg'),linear-gradient(160deg,#e7dcc4,#8a7a5a)}
+.img-exp{background-image:url('images/salon.jpg'),linear-gradient(160deg,#e7dcc4,#8a7a5a)}
 .row__text{display:flex;flex-direction:column;align-items:center;flex:1;width:100%}
 .row__text .title{
   font-size:clamp(.56rem,2.5vw,1.5rem);line-height:1.12;letter-spacing:0;
@@ -823,7 +824,7 @@ fieldset{border:0;min-width:0}
 .cta__title,.cta__sub{text-shadow:0 2px 18px rgba(20,30,16,.55)}
 
 /* Galería: títulos y descripciones alineados en las 3 tarjetas */
-.row--pedicure .row__text .title{padding-top:1.12em}  /* PEDICURE baja una línea: queda alineado con los otros dos títulos */
+.row--exp .row__text .title{padding-top:1.12em}  /* EXPERIENCIAS (1 línea) baja una línea: queda alineado con los otros dos títulos */
 @media (max-width:480px){
   .hero__title{letter-spacing:.09em;font-size:clamp(1.9rem,9vw,2.4rem)}
 }
@@ -836,3 +837,4 @@ fieldset{border:0;min-width:0}
 #authTabs[hidden]{display:none}
 .appt__actions[hidden],.tempbox[hidden],.panel__item[hidden]{display:none}
 #loginForm .modal__again{display:block;margin:14px auto 0;text-align:center}
+.img-salon,.img-exp{background-position:center 72%}
