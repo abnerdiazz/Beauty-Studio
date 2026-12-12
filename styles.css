@@ -214,7 +214,7 @@ section[id]{scroll-margin-top:0}
 .img-pedicure{background-image:url('images/pedicure.jpg'),linear-gradient(160deg,#d8c7b6,#1c1c1c)}
 .img-gel{background-image:url('images/gel.jpg'),linear-gradient(160deg,#6f8a5b,#2b4a1f)}
 .img-salon{background-image:url('images/salon.jpg'),linear-gradient(160deg,#e7dcc4,#8a7a5a)}
-.img-exp{background-image:url('images/salon.jpg'),linear-gradient(160deg,#e7dcc4,#8a7a5a)}
+.img-exp{background-image:url('images/exp.jpg'),linear-gradient(160deg,#e7dcc4,#8a7a5a)}
 .row__text{display:flex;flex-direction:column;align-items:center;flex:1;width:100%}
 .row__text .title{
   font-size:clamp(.56rem,2.5vw,1.5rem);line-height:1.12;letter-spacing:0;
@@ -864,3 +864,24 @@ fieldset{border:0;min-width:0}
 /* Pie: solo WhatsApp */
 .cta__phone{display:inline-flex;align-items:center;gap:8px}
 .cta__wa{width:18px;height:18px;fill:currentColor;flex:none}
+
+/* Icono centrado arriba en la ventana de servicio */
+.svcmodal__ico{display:block;margin:0 auto 12px}
+
+/* ===== Galería como en el Canva: filas alternadas (izq / der / izq) ===== */
+.gallery{display:flex;flex-direction:column;gap:clamp(22px,5.5vw,56px);padding:6% 8% 7%}
+.gallery .row{
+  flex-direction:row;align-items:center;text-align:left;
+  gap:clamp(14px,6%,56px);padding:0;background:none;border:0;box-shadow:none;border-radius:0;
+}
+.gallery .row--gel{flex-direction:row-reverse}
+.gallery .row__img{flex:none;width:46%;aspect-ratio:1.48/1;border-radius:clamp(12px,2.8vw,22px)}
+.gallery .row--gel .row__img{width:34%;aspect-ratio:1.08/1}
+.gallery .row__text{flex:1;min-width:0;align-items:flex-start;width:auto;justify-content:center}
+.gallery .row__text .title{margin-top:0;font-size:clamp(.8rem,3.6vw,1.9rem)}
+.gallery .row__text p,.gallery .why{text-align:left;font-size:clamp(.56rem,1.9vw,.78rem);margin:clamp(6px,1.6vw,14px) 0 clamp(10px,2.4vw,20px)}
+.gallery .row__text .btn{margin-top:0}
+.row--exp .row__text .title{padding-top:0}
+.gallery .img-salon,.gallery .img-exp{background-position:center}
+@media (hover:hover){.gallery .row:hover{scale:1;translate:0 0;box-shadow:none}}
+@media (min-width:900px){.gallery{padding:5% 10% 6%}}

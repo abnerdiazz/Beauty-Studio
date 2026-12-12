@@ -51,7 +51,7 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const secret = () => env('SESSION_SECRET') || sha(`${OWNER_PASS()}|${env('AGENDA_API_TOKEN')}|bs-session-v2`);
 const configured = () => !!(OWNER_PASS() || env('SESSION_SECRET'));
 
-const SERVICIOS = ['Builder Gel', 'Soft Gel', 'Rubber', 'Capping', 'Gel de construcción', 'Esmaltado semipermanente', 'Pedicure', 'Acripie'];
+const SERVICIOS = ['Builder Gel', 'Soft Gel', 'Rubber', 'Polygel', 'Gel de construcción', 'Esmaltado semipermanente', 'Pedicure', 'Acripie'];
 const FORMAS = ['Almendras', 'Coffin', 'Cuadradas', 'Stiletto', 'Redondas'];
 const TALLAS = ['1-S', '2-M', '3-L', '4-XL', '5-XXL', 'Más de 5', 'No sé mi talla'];
 const SLOTS = new Set([480, 570, 660, 750, 840, 930, 1020, 1110, 1200, 1290, 1380]);
