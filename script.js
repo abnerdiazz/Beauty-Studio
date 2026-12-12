@@ -1377,6 +1377,43 @@
     }
   });
 
+  /* ================= Detalle de cada servicio ================= */
+  const SVC_INFO = {
+    'Builder Gel': 'Es un gel viscoso utilizado para alargar, reforzar y estructurar las uñas naturales o artificiales. Ofrece gran rigidez, durabilidad y autonivelación, siendo ideal para esculpir extensiones, reparar uñas rotas o crear un refuerzo que evita el levantamiento y aporta fuerza a uñas frágiles, secándose en lámpara.',
+    'Soft Gel': 'Extensión a base de un molde prefabricado llamado Tip de Gel que nos brinda resistencia y estructura. Este sistema reduce tiempo. Se puede retocar.',
+    'Rubber': 'Más fuerte que un gel normal y de acabado natural, aporta a la uña natural volumen, fuerza y resistencia. No daña la uña natural. Se puede retocar.',
+    'Capping': 'Ayuda a prevenir roturas, con una durabilidad de 15 días a más. Un aspecto más natural y prolijo, con protección y flexibilidad; mayor dureza y grosor.',
+    'Esmaltado semipermanente': 'Esmaltado sobre tu uña natural con una duración de 15 a 20 días, ideal para mantener la naturalidad de tus manos. Se puede acabar con matte, brillo, efectos o diseño nail art.',
+    'Acripie': 'Cuidado y embellecimiento de tus pies con un trabajo detallado que incluye corte, limado y limpieza de cutícula, dejándolos prolijos y radiantes. Lleva más a lo estético y a una forma más detallada, con un diseño que te guste. Lo más conveniente es venir al retiro a las dos semanas y hacerte un set nuevo.'
+  };
+  const SVC_FALLBACK = 'Escríbenos por WhatsApp y te contamos todos los detalles de este servicio.';
+  const svcModal = $('#svcModal');
+  let svcLast = null;
+  function openSvc(btn) {
+    const name = btn.dataset.svc;
+    svcLast = btn;
+    $('#svcTitle').textContent = name;
+    $('#svcText').textContent = SVC_INFO[name] || SVC_FALLBACK;
+    $('#svcIco').setAttribute('href', '#' + btn.dataset.ico);
+    $('#svcBook').dataset.service = name;
+    svcModal.classList.add('is-open');
+    svcModal.setAttribute('aria-hidden', 'false');
+    svcModal.querySelector('.svcmodal__card').focus({ preventScroll: true });
+  }
+  function closeSvc(restore) {
+    if (!svcModal.classList.contains('is-open')) return;
+    svcModal.classList.remove('is-open');
+    svcModal.setAttribute('aria-hidden', 'true');
+    if (restore !== false && svcLast) svcLast.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-svc]');
+    if (b) { openSvc(b); return; }
+    if (e.target.closest('[data-close-svc]')) { closeSvc(); return; }
+    if (e.target.closest('#svcBook')) { const s = $('#svcBook').dataset.service; closeSvc(false); startBooking(s); }
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSvc(); });
+
   /* ================= Inicio ================= */
   renderCalendar();
   renderSlots();
